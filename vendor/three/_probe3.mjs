@@ -1,0 +1,11 @@
+﻿import { pathToFileURL } from 'url';
+const THREE = await import(pathToFileURL(process.argv[2]).href);
+const T = await import(pathToFileURL(process.argv[3]).href);
+const bg = THREE.MeshBasicNodeMaterial || T.MeshBasicNodeMaterial;
+console.log("MeshBasicNodeMaterial from webgpu?", !!THREE.MeshBasicNodeMaterial);
+console.log("WebGPURenderer?", !!THREE.WebGPURenderer, "RenderTarget?", !!THREE.RenderTarget, "QuadMesh?", !!THREE.QuadMesh, "PostProcessing?", !!THREE.PostProcessing);
+const m = new THREE.MeshPhysicalNodeMaterial({ sheen: 0.5 });
+console.log("physical props:", "anisotropyRotation" in m, "iridescenceThicknessMinimum" in m, "dispersion" in m, "specularIntensity" in m);
+console.log("isNodeMaterial:", m.isNodeMaterial, "isMeshPhysicalNodeMaterial:", !!m.isMeshPhysicalNodeMaterial);
+const b = new THREE.MeshBasicNodeMaterial();
+console.log("basic has flatShading:", "flatShading" in b, "wireframe:", "wireframe" in b);

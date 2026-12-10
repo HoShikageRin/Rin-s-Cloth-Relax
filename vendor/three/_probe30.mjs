@@ -1,0 +1,17 @@
+﻿import { pathToFileURL } from "url";
+const W = await import(pathToFileURL(process.argv[2]).href);
+const T = await import(pathToFileURL(process.argv[3]).href);
+const v = T.varying(T.vec2(0), "vVel");
+console.log("varying:", v.constructor.name, "assign:", typeof v.assign, "nodeType:", typeof v.getNodeType);
+console.log("vec4(vec3,float):", T.vec4(T.positionGeometry, 1.0).constructor.name);
+const g = T.positionGeometry;
+console.log("g.w:", typeof T.vec4(g,1.0).w, "xy:", typeof T.vec4(g,1.0).xy);
+console.log("attribute call:", T.attribute("prevPosition","vec3").constructor.name);
+console.log("clip: modelViewMatrix type:", T.modelViewMatrix.constructor.name);
+console.log("mul matrix vec4:", T.cameraProjectionMatrix.mul(T.modelViewMatrix).constructor.name);
+const nm = new W.NodeMaterial({ side: W.DoubleSide, depthTest: false, depthWrite: false, transparent: true });
+console.log("NodeMaterial opts:", nm.side, nm.depthTest, nm.depthWrite, nm.transparent);
+console.log("frac 1/12:", typeof T.float(1.0).div(12.0));
+console.log("enc.rg:", typeof T.vec4(1).rg, "center.a:", typeof T.vec4(1).a);
+console.log("texture(null):", T.texture(null).constructor.name);
+console.log("If cond closure:", typeof T.If);

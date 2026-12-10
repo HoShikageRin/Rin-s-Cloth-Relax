@@ -1,0 +1,12 @@
+﻿import { pathToFileURL } from 'url';
+const THREE = await import(pathToFileURL(process.argv[2]).href);
+const chk = (m, names) => names.filter(n => m[n] === undefined);
+const p = new THREE.MeshPhysicalNodeMaterial({});
+console.log("Physical missing:", chk(p, ["normalMap","normalScale","envMap","envMapIntensity","transmission","thickness","attenuationColor","attenuationDistance","clearcoat","clearcoatRoughness","ior","iridescence","iridescenceIOR","iridescenceThicknessRange","iridescenceThicknessMinimum","sheen","sheenColor","sheenRoughness","anisotropy","anisotropyRotation","dispersion","specularIntensity","specularColor","retroreflectivity","roughness","metalness","map","alphaMap","alphaTest","opacity","wireframe","flatShading","gradientMap","side","transparent","depthWrite","emissive"]).join(" "));
+const t = new THREE.MeshToonNodeMaterial({}); console.log("Toon missing:", chk(t, ["gradientMap","map","alphaMap","normalMap","normalScale","wireframe","flatShading"]).join(" "));
+console.log("ShadowNodeMaterial?", !!THREE.ShadowNodeMaterial, "ShadowMaterial?", !!THREE.ShadowMaterial, "PointsNodeMaterial?", !!THREE.PointsNodeMaterial);
+const b = new THREE.MeshBasicNodeMaterial({wireframe:true}); console.log("Basic wireframe set ok:", b.wireframe);
+p.flatShading = true; console.log("set flatShading ok:", p.flatShading);
+console.log("physical sheen after ctor:", new THREE.MeshPhysicalNodeMaterial({sheen:0.5}).sheen);
+console.log("physical transmission ctor:", new THREE.MeshPhysicalNodeMaterial({transmission:0.4}).transmission);
+console.log("attenuationColor ctor:", new THREE.MeshPhysicalNodeMaterial({attenuationColor:0x00ff00}).attenuationColor && new THREE.MeshPhysicalNodeMaterial({attenuationColor:0x00ff00}).attenuationColor.getHexString());

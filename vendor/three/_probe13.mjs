@@ -1,0 +1,13 @@
+﻿import { pathToFileURL } from "url";
+const w = await import(pathToFileURL(process.argv[2]).href);
+const t = await import(pathToFileURL(process.argv[3]).href);
+const a = t.vec3(1,2,3), b = t.float(2);
+const methods = ["mul","div","add","sub","min","max","length","normalize","and","or","greaterThan","lessThan","select","toVar","toVarying","clamp","dot","cross","xy","rgb","a","g","abs","negate","sin","cos","pow","fract","step"];
+console.log("missing methods:", methods.filter(m=>typeof a[m]!=="function" && typeof b[m]!=="function").join(" ") || "(none)");
+const nm = new w.MeshPhysicalNodeMaterial();
+console.log("phys isMeshStandardMaterial:", nm.isMeshStandardMaterial, "isMeshToonMaterial:", nm.isMeshToonMaterial);
+const sm = new w.MeshStandardNodeMaterial();
+console.log("std flatShading:", "flatShading" in sm, "isMeshStandardMaterial:", sm.isMeshStandardMaterial);
+console.log("NodeMaterial depthTest:", "depthTest" in nm);
+const rt = new w.RenderTarget(4,4,{type:w.HalfFloatType, minFilter:w.LinearFilter});
+console.log("rt texture colorSpace:", JSON.stringify(rt.texture.colorSpace), "type:", rt.texture.type);

@@ -1,0 +1,17 @@
+﻿import { pathToFileURL } from "url";
+const w = await import(pathToFileURL(process.argv[2]).href);
+const t = await import(pathToFileURL(process.argv[3]).href);
+const v4 = t.vec4(1,2,3,4);
+console.log(".w exists:", typeof v4.w, ".rg:", typeof v4.rg, ".xy:", typeof v4.xy, ".g on vec4:", typeof v4.g);
+const f = t.float(1.5);
+console.log("float.toFloat:", typeof f.toFloat, "int->float:", typeof t.int(2).toFloat, "convert:", typeof t.float(t.int(2)));
+const rt = new w.RenderTarget(8,8,{type:w.HalfFloatType, format:w.RGBAFormat, minFilter:w.LinearFilter, magFilter:w.LinearFilter, depthBuffer:true, stencilBuffer:false});
+console.log("rt texture type:", rt.texture.type, "minFilter:", rt.texture.minFilter, "format:", rt.texture.format);
+const c4 = new w.Color4 ? "n/a" : "no export";
+console.log("Color4 export:", typeof w.Color4);
+const c = new w.Color();
+console.log("setRGB arity:", c.setRGB.length);
+console.log("NodeMaterial proto setupOutput:", typeof w.NodeMaterial.prototype.setupOutput);
+const u = t.uniform(new w.Vector2(1,1));
+console.log("uniform value identity:", u.value === u.value, JSON.stringify(u.value));
+console.log("texture(node, uv):", typeof t.texture(u, t.uv()));

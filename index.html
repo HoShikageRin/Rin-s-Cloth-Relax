@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>星糖凛的布料解压站</title>
+<meta name="description" content="星糖凛的布料解压站：上传一张图片，涂一涂就能把它变成可以随手揉捏的白体布料，在浏览器里实时解压。全程本地处理，图片不会上传到任何服务器。">
+<meta name="author" content="Hoshikage Rin星糖凛">
+<meta property="og:title" content="星糖凛的布料解压站">
+<meta property="og:description" content="上传一张图片，涂一涂就能把它变成可以随手揉捏的白体布料，在浏览器里实时解压。">
+<meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="stylesheet" href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -32,6 +39,63 @@
 
     <button id="backToEditBtn" class="float-back-btn" style="display:none;" data-i18n="back_to_edit">⟵ 返回编辑</button>
 
+    <!-- ===== 🎛️ 悬浮工具条：涂抹固定点 / 布料解算两个阶段共用，涂抹或拖动时自动让开 ===== -->
+    <div id="stageBar" class="stage-bar">
+      <button id="stageBarToggle" class="stage-bar-toggle" data-tip="stage_bar_toggle_tip" aria-label="toggle">
+        <i class="fa-solid fa-chevron-down"></i>
+      </button>
+
+      <!-- 涂抹固定点阶段 -->
+      <div id="stageBarEdit" class="stage-bar-row">
+        <button id="sbBrush" class="stage-btn stage-btn-on">
+          <i class="fa-solid fa-pen"></i><span data-i18n="sb_brush">画笔</span>
+        </button>
+        <button id="sbEraser" class="stage-btn">
+          <i class="fa-solid fa-eraser"></i><span data-i18n="sb_eraser">橡皮</span>
+        </button>
+        <div class="stage-size" data-tip="stage_bar_size_tip">
+          <div class="stage-size-head">
+            <span class="stage-size-label" data-i18n="sb_size">大小</span>
+            <span id="sbSizeValue" class="stage-size-value">0.040</span>
+          </div>
+          <input id="sbSize" type="range" min="0.01" max="0.12" step="0.005" value="0.04">
+        </div>
+        <span class="stage-sep"></span>
+        <button id="sbUndo" class="stage-btn">
+          <i class="fa-solid fa-rotate-left"></i><span data-i18n="sb_undo">撤销</span>
+        </button>
+        <button id="sbClear" class="stage-btn">
+          <i class="fa-solid fa-trash-can"></i><span data-i18n="sb_clear">清空</span>
+        </button>
+        <button id="sbFrame" class="stage-btn" data-tip="stage_bar_frame_tip">
+          <i class="fa-solid fa-border-all"></i><span data-i18n="sb_frame">四周全框</span>
+        </button>
+        <span class="stage-sep"></span>
+        <button id="sbGen" class="stage-btn stage-btn-primary">
+          <i class="fa-solid fa-wand-magic-sparkles"></i><span data-i18n="sb_play">开始玩耍</span>
+        </button>
+      </div>
+
+      <!-- 布料解算阶段 -->
+      <div id="stageBarPlay" class="stage-bar-row" style="display:none;">
+        <button id="sbPause" class="stage-btn">
+          <i class="fa-solid fa-pause"></i><span data-i18n="sb_pause">暂停</span>
+        </button>
+        <button id="sbShake" class="stage-btn">
+          <i class="fa-solid fa-wave-square"></i><span data-i18n="sb_shake">抖一抖</span>
+        </button>
+        <button id="sbRestore" class="stage-btn">
+          <i class="fa-solid fa-arrows-rotate"></i><span data-i18n="sb_restore">复原</span>
+        </button>
+        <span class="stage-sep"></span>
+        <button id="sbBack" class="stage-btn">
+          <i class="fa-solid fa-arrow-left"></i><span data-i18n="sb_back">返回编辑</span>
+        </button>
+      </div>
+
+      <div id="stageBarHint" class="stage-bar-hint" data-i18n="stage_bar_hint">在图上涂一涂，涂过的地方会被固定住</div>
+    </div>
+
     <!-- 🧭 坐标轴方位罗盘：只在 3D 镜头开启时显示，用来判断模型朝向（X 红 / Y 绿 / Z 蓝） -->
     <div id="axisGizmoWrap" class="axis-gizmo-wrap" style="display:none;" data-tip="cam3d_gizmo_tip">
       <canvas id="axisGizmo" class="axis-gizmo" width="112" height="112"></canvas>
@@ -41,6 +105,8 @@
     <div id="lowSpecBadge" class="perf-badge classic">
       <span id="perfModeLabel" class="perf-badge-label"><i class="fa-solid fa-bolt"></i> <span data-i18n="low_spec_badge">低配模式</span></span>
       <span id="lowSpecFps" class="perf-badge-fps">-- FPS</span>
+      <span id="perfEngine" class="perf-badge-engine"></span>
+      <span id="perfAlgorithm" class="perf-badge-engine">XPBD</span>
       <span id="perfSolver" class="perf-badge-solver"></span>
     </div>
 
@@ -185,7 +251,7 @@
 
         <button id="genBtn" class="btn-primary" style="margin-top:10px;"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i18n="btn_gen">生成布料</span></button>
         <button id="pauseBtn" class="btn-normal"><i class="fa-solid fa-pause"></i> <span data-i18n="btn_pause">暂停解算</span></button>
-        <button id="btnShake" class="btn-normal"><i class="fa-solid fa-shake"></i> <span data-i18n="btn_shake">抖一抖</span></button>
+        <button id="btnShake" class="btn-normal"><i class="fa-solid fa-wave-square"></i> <span data-i18n="btn_shake">抖一抖</span></button>
         <div class="ctrl" style="margin-top: 6px;">
           <label for="shakeAmp" data-i18n="shake_amp">抖动力度</label>
           <span id="shakeAmpValue">1.1</span>
@@ -345,6 +411,10 @@
           <select id="physicsPreset">
             <!-- 物理预设：选项由 script.js 按数据表生成（分组 + 多语言） -->
           </select>
+        </div>
+        <div class="toggle-item" style="margin-bottom: 10px;">
+          <span class="toggle-label" data-tip="xpbd_desc"><span data-i18n="xpbd_enable">使用 XPBD 求解</span></span>
+          <label class="toggle-switch"><input type="checkbox" id="toggleXPBD" checked><span class="slider"></span></label>
         </div>
         <div class="ctrl">
           <label for="stiffness" data-i18n="stiff">刚度</label>
@@ -591,6 +661,11 @@
   <input id="dragStrength" type="range" min="0.05" max="1.0" step="0.05" value="0.4">
 </div>
 <div class="ctrl">
+  <label for="dragResistance" data-i18n="drag_resistance">拖拽阻力</label>
+  <span id="dragResistanceValue">0.35</span>
+  <input id="dragResistance" type="range" min="0" max="1" step="0.01" value="0.35" title="拉得越快阻力越大，减少猛拉和松手后的前冲；0 为关闭。">
+</div>
+<div class="ctrl">
   <label for="airDampingExp" data-i18n="air_damping_exp">空气阻力质量指数</label>
   <span id="airDampingExpValue">0.20</span>
   <input id="airDampingExp" type="range" min="0" max="1" step="0.01" value="0.2">
@@ -627,8 +702,15 @@
         </div>
         <div class="ctrl" style="margin-bottom: 0;">
           <label for="meshRes" data-i18n="mesh_res">网格分辨率</label>
-          <span id="meshResValue">24</span>
-          <input id="meshRes" type="range" min="14" max="128" step="2" value="24">
+          <span id="meshResValue">48</span>
+          <input id="meshRes" type="range" min="14" max="128" step="2" value="96">
+        </div>
+        <div class="ctrl">
+          <label for="renderEngineSelect" data-i18n="render_engine">渲染引擎</label>
+          <select id="renderEngineSelect">
+            <option value="auto" data-i18n="render_engine_auto">自动 (WebGPU 优先)</option>
+            <option value="webgl" data-i18n="render_engine_webgl">强制 WebGL2</option>
+          </select>
         </div>
         <div class="toggle-group" style="margin-top: 12px; margin-bottom: 0; padding: 8px 12px;">
           <div class="toggle-item">
@@ -715,6 +797,47 @@
           <label for="matSheenRoughness" data-i18n="mat_sheen_roughness">光泽粗糙度</label>
           <span id="matSheenRoughnessValue">0.50</span>
           <input id="matSheenRoughness" type="range" min="0" max="1" step="0.01" value="0.5">
+        </div>
+
+        <!-- 🆕 WebGPU 新质感：各向异性 / 色散 / 镜面控制 / 虹彩膜厚 / 逆反射 -->
+        <div class="ctrl">
+          <label for="matAnisotropy" data-i18n="mat_anisotropy">各向异性（丝绸方向光）</label>
+          <span id="matAnisotropyValue">0.00</span>
+          <input id="matAnisotropy" type="range" min="0" max="1" step="0.01" value="0">
+        </div>
+        <div class="ctrl">
+          <label for="matAnisotropyRotation" data-i18n="mat_anisotropy_rotation">各向异性角度</label>
+          <span id="matAnisotropyRotationValue">0°</span>
+          <input id="matAnisotropyRotation" type="range" min="0" max="360" step="1" value="0">
+        </div>
+        <div class="ctrl">
+          <label for="matDispersion" data-i18n="mat_dispersion">色散（彩虹分光）</label>
+          <span id="matDispersionValue">0.00</span>
+          <input id="matDispersion" type="range" min="0" max="1" step="0.01" value="0">
+        </div>
+        <div class="ctrl">
+          <label for="matSpecularIntensity" data-i18n="mat_specular_intensity">镜面强度</label>
+          <span id="matSpecularIntensityValue">1.00</span>
+          <input id="matSpecularIntensity" type="range" min="0" max="1" step="0.01" value="1">
+        </div>
+        <div class="ctrl">
+          <label for="matSpecularColor" data-i18n="mat_specular_color">镜面颜色</label>
+          <input id="matSpecularColor" type="color" value="#ffffff">
+        </div>
+        <div class="ctrl">
+          <label for="matIridescenceThicknessMin" data-i18n="mat_irid_thickness_min">虹彩膜厚下限 (nm)</label>
+          <span id="matIridescenceThicknessMinValue">100</span>
+          <input id="matIridescenceThicknessMin" type="range" min="100" max="800" step="10" value="100">
+        </div>
+        <div class="ctrl">
+          <label for="matIridescenceThicknessMax" data-i18n="mat_irid_thickness_max">虹彩膜厚上限 (nm)</label>
+          <span id="matIridescenceThicknessMaxValue">400</span>
+          <input id="matIridescenceThicknessMax" type="range" min="100" max="1200" step="10" value="400">
+        </div>
+        <div class="ctrl">
+          <label for="matRetroreflectivity" data-i18n="mat_retroreflectivity">逆反射（绒面回光）</label>
+          <span id="matRetroreflectivityValue">0.00</span>
+          <input id="matRetroreflectivity" type="range" min="0" max="1" step="0.01" value="0">
         </div>
           </div>
         </details>
@@ -932,8 +1055,8 @@
         <div class="ctrl" style="display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 14px;">
           <div class="label-text" style="margin-bottom: 8px;"><span data-i18n="drag_mode">交互模式</span></div>
           <div class="radio-group" style="grid-template-columns: repeat(2, 1fr);">
-            <label class="radio-label" for="modeSingle"><input type="radio" name="dragModeRadio" id="modeSingle" value="single" checked><span data-i18n="drag_single">单点</span></label>
-            <label class="radio-label" for="modeArea"><input type="radio" name="dragModeRadio" id="modeArea" value="area"><span data-i18n="drag_area">区域</span></label>
+            <label class="radio-label" for="modeSingle"><input type="radio" name="dragModeRadio" id="modeSingle" value="single"><span data-i18n="drag_single">单点</span></label>
+            <label class="radio-label" for="modeArea"><input type="radio" name="dragModeRadio" id="modeArea" value="area" checked><span data-i18n="drag_area">区域</span></label>
             <label class="radio-label" for="modeMulti"><input type="radio" name="dragModeRadio" id="modeMulti" value="multi"><span data-i18n="drag_multi">多点</span></label>
             <label class="radio-label" for="modeKnife"><input type="radio" name="dragModeRadio" id="modeKnife" value="knife"><span data-i18n="drag_knife">刀割</span></label>
             <label class="radio-label" for="modeTear" style="grid-column: 1 / -1;"><input type="radio" name="dragModeRadio" id="modeTear" value="tear"><span data-i18n="drag_tear">撕扯</span></label>
@@ -949,15 +1072,15 @@
           </select>
         </div>
         
-        <div class="ctrl" id="dragRadiusCtrl" style="display:none;">
+        <div class="ctrl" id="dragRadiusCtrl" style="display:grid;">
           <label for="dragRadius" data-i18n="grab_radius">抓取半径</label>
-          <span id="dragRadiusValue">0.20</span>
-          <input id="dragRadius" type="range" min="0.05" max="0.5" step="0.01" value="0.20">
+          <span id="dragRadiusValue">0.05</span>
+          <input id="dragRadius" type="range" min="0.05" max="0.5" step="0.01" value="0.05">
         </div>
         <div class="ctrl" id="knifeRadiusCtrl" style="display:none;">
           <label for="knifeRadius" data-i18n="knife_radius">割裂范围</label>
-          <span id="knifeRadiusValue">0.05</span>
-          <input id="knifeRadius" type="range" min="0.01" max="0.2" step="0.01" value="0.05">
+          <span id="knifeRadiusValue">0.02</span>
+          <input id="knifeRadius" type="range" min="0.01" max="0.2" step="0.005" value="0.012">
         </div>
         <div id="tearSettingsGroup" style="display:none; background: rgba(255,255,255,0.3); padding: 10px; border-radius: 12px; margin-bottom: 14px;">
           <div class="ctrl" style="margin-bottom: 10px;">
@@ -1070,7 +1193,50 @@
       </div>
     </details>
 
-    <!-- ================= 7. 背景与相机 ================= -->
+    <!-- ================= 7. 音效系统 ================= -->
+    <details class="ui-group">
+      <summary><i class="fa-solid fa-volume-high" style="margin-right: 8px;"></i><span data-i18n="sfx_title">音效系统</span></summary>
+      <div class="ui-group-content">
+        <div class="toggle-group">
+          <div class="toggle-item"><span class="toggle-label"><span data-i18n="sfx_enable">启用音效</span></span><label class="toggle-switch"><input type="checkbox" id="toggleSfx"><span class="slider"></span></label></div>
+          <div class="toggle-item"><span class="toggle-label"><span data-i18n="sfx_auto_unlock">首次点击自动启用</span></span><label class="toggle-switch"><input type="checkbox" id="toggleSfxAutoUnlock" checked><span class="slider"></span></label></div>
+          <div class="toggle-item"><span class="toggle-label"><span data-i18n="sfx_collision">碰撞音效</span></span><label class="toggle-switch"><input type="checkbox" id="toggleSfxCollision" checked><span class="slider"></span></label></div>
+          <div class="toggle-item"><span class="toggle-label"><span data-i18n="sfx_wind">强风音效</span></span><label class="toggle-switch"><input type="checkbox" id="toggleSfxWind" checked><span class="slider"></span></label></div>
+        </div>
+        <div class="ctrl">
+          <label for="sfxPresetSelect" data-i18n="sfx_preset">音色预设</label>
+          <select id="sfxPresetSelect">
+            <!-- 选项由 script.js 按音效预设数据表生成 -->
+          </select>
+        </div>
+        <div class="ctrl">
+          <label for="sfxVolume" data-i18n="sfx_volume">总音量</label>
+          <span id="sfxVolumeValue">0.60</span>
+          <input id="sfxVolume" type="range" min="0" max="1" step="0.01" value="0.6">
+        </div>
+        <div class="ctrl">
+          <label for="sfxDragGain" data-i18n="sfx_drag_gain">拉扯摩擦音量</label>
+          <span id="sfxDragGainValue">1.00</span>
+          <input id="sfxDragGain" type="range" min="0" max="2" step="0.01" value="1">
+        </div>
+        <div class="ctrl">
+          <label for="sfxCutGain" data-i18n="sfx_cut_gain">割布音量</label>
+          <span id="sfxCutGainValue">1.00</span>
+          <input id="sfxCutGain" type="range" min="0" max="2" step="0.01" value="1">
+        </div>
+        <div class="ctrl">
+          <label for="sfxTearGain" data-i18n="sfx_tear_gain">撕扯音量</label>
+          <span id="sfxTearGainValue">1.00</span>
+          <input id="sfxTearGain" type="range" min="0" max="2" step="0.01" value="1">
+        </div>
+        <div class="ctrl" style="margin-bottom: 0;">
+          <label data-i18n="sfx_state">音频状态</label>
+          <span id="sfxStateText">未启用</span>
+        </div>
+      </div>
+    </details>
+
+    <!-- ================= 8. 背景与相机 ================= -->
     <details class="ui-group">
       <summary><i class="fa-solid fa-image" style="margin-right: 8px;"></i><span data-i18n="bg_cam_title">背景与相机</span></summary>
       <div class="ui-group-content">
@@ -1169,12 +1335,15 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    "three": "./vendor/three/three.webgpu.js",
+    "three/webgpu": "./vendor/three/three.webgpu.js",
+    "three/tsl": "./vendor/three/three.tsl.js",
+    "three/addons/": "./vendor/three/addons/"
   }
 }
 </script>
-<script src="i18n.js"></script>
-<script type="module" src="script.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/sfx.js"></script>
+<script type="module" src="js/script.js"></script>
 </body>
 </html>

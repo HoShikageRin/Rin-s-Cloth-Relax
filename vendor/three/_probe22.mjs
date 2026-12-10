@@ -1,0 +1,13 @@
+﻿import { pathToFileURL } from "url";
+const W = await import(pathToFileURL(process.argv[2]).href);
+const T = await import(pathToFileURL(process.argv[3]).href);
+const m = new T.MaterialNode ? new W.MeshPhysicalNodeMaterial() : null;
+console.log("mat props spot:", ["maskNode","normalNode","outputNode","colorNode","opacityNode","alphaTestNode","fragmentNode","vertexNode","emissiveNode","roughnessNode","metalnessNode","positionNode"].map(k=>k+"="+(k in m)).join(" "));
+console.log("normalMap is fn:", typeof T.normalMap, "materialReference:", typeof T.materialReference, "normalView:", typeof T.normalView);
+const r = new W.WebGPURenderer({antialias:true, alpha:true});
+console.log("renderer keys:", ["domElement","shadowMap","backend","init","toneMapping","outputColorSpace","info","_initialized"].map(k=>k+"="+(k in r)).join(" "));
+console.log("shadowMap:", r.shadowMap ? Object.keys(r.shadowMap) : null);
+console.log("domElement:", r.domElement && r.domElement.constructor && r.domElement.constructor.name);
+console.log("Toon has gradientMap:", "gradientMap" in new W.MeshToonNodeMaterial());
+console.log("QuadMesh:", typeof W.QuadMesh);
+console.log("tex node repeat:", typeof T.texture(new W.Texture()).repeat);

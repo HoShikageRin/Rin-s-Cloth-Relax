@@ -1,0 +1,17 @@
+﻿import { pathToFileURL } from "url";
+const w = await import(pathToFileURL(process.argv[2]).href);
+const t = await import(pathToFileURL(process.argv[3]).href);
+const need = ["normalViewGeometry","positionViewDirection","output","frontFacing","TBNViewMatrix","materialOpacity","uv","attribute","texture","uniform","vec2","vec3","vec4","float","int","mix","pow","dot","normalize","cos","abs","select","Loop","fract","sin","length","max","min","toVar","Fn","screenUV","time","colorSpaceSRGB"];
+console.log("TSL missing:", need.filter(n=>t[n]===undefined).join(" ")||"(none)");
+const sw = t.vec4(1,2,3,4);
+console.log("swizzle rgb:", typeof sw.rgb, "xy:", typeof t.vec3(1,2,3).xy, "rg:", typeof sw.rg);
+console.log("greaterThan:", typeof sw.greaterThan(1), "and:", typeof sw.greaterThan(1).and(t.bool===undefined));
+const nm = new w.MeshPhysicalNodeMaterial();
+nm.normalNode = t.vec3(0,0,1);
+nm.outputNode = t.vec4(1,1,1,1);
+nm.opacityNode = t.float(1);
+console.log("node mat accepts:", nm.normalNode!==null, nm.outputNode!==null, nm.opacityNode!==null, "isNodeMaterial:", nm.isNodeMaterial);
+const rt = new w.RenderTarget(4,4,{type:w.HalfFloatType, format:w.RGBAFormat, minFilter:w.LinearFilter, depthBuffer:true});
+console.log("RenderTarget ok:", rt.isRenderTarget, rt.width);
+console.log("ShadowMap consts:", w.BasicShadowMap, w.PCFShadowMap, w.VSMShadowMap, w.PCFSoftShadowMap);
+console.log("NodeMaterial exported:", typeof w.NodeMaterial, "QuadMesh:", typeof w.QuadMesh, "PostProcessing:", typeof w.PostProcessing);

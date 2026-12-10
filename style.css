@@ -582,36 +582,42 @@ input[type="range"] {
   background: transparent;
   outline: none;
   touch-action: pan-y;
+  --val: 50%;
 }
 
+/* 轨道：左半段是已经走过的范围（实色粉），右半段是还没走到的浅灰。
+   只用一片纯色的话，滑块压在同色轨道上看不出当前值在哪一截。 */
 input[type="range"]::-webkit-slider-runnable-track {
   width: 100%;
-  height: 12px;
-  background: rgba(240, 242, 245, 0.6);
-  border-radius: 6px;
-  box-shadow: 
-    inset 0 2px 4px rgba(0, 0, 0, 0.06),
-    inset 0 -1px 2px rgba(255, 255, 255, 0.9);
+  height: 10px;
+  border-radius: 5px;
+  background:
+    linear-gradient(90deg, rgba(234, 177, 194, 0.95) 0 var(--val), rgba(236, 233, 240, 0.75) var(--val) 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.05),
+    0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  height: 26px;
-  width: 26px;
+  height: 22px;
+  width: 22px;
   border-radius: 50%;
-  background: radial-gradient(circle at 25% 25%, #ffffff 0%, rgba(255,255,255,0.7) 15%, var(--primary) 100%);
+  background: radial-gradient(circle at 30% 26%, #ffffff 0%, #fff4f8 38%, #eab1c2 100%);
   cursor: pointer;
-  margin-top: -7px; 
-box-shadow: 
-    inset 0 2px 3px rgba(255, 255, 255, 1),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.08),
-    0 3px 8px rgba(234, 177, 194, 0.45),
-    0 1px 3px rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  transition: transform 0.3s var(--spring-curve);
+  margin-top: -6px; /* (10 - 22) / 2，让滑块正中骑在轨道上 */
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 1),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.06),
+    0 2px 5px rgba(214, 160, 178, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  transition: transform 0.18s var(--spring-curve), box-shadow 0.18s ease;
 }
 input[type="range"]::-webkit-slider-thumb:active {
-  transform: scale(1.3);
+  transform: scale(1.12);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 1),
+    0 1px 3px rgba(214, 160, 178, 0.45);
 }
 
 .ctrl input[type="color"] {
@@ -831,7 +837,9 @@ input[type="range"]::-webkit-slider-thumb:active {
     0 4px 20px rgba(172, 179, 255, 0.15),
     inset 0 1px 0 rgba(255, 255, 255, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.7);
-  max-width: 400px;
+  /* 收窄到 260px：底部居中的悬浮工具条左边缘约在 x=327，
+     这里必须留出空隙，否则致谢文字会被工具条盖住一截（实测重叠 38px）。 */
+  max-width: 260px;
   transition: opacity 0.3s;
 }
 .canvas-info .credits {
@@ -1443,6 +1451,23 @@ input[type="color"]::-moz-color-swatch {
     text-align: right;
 }
 
+/* 🖥 当前渲染引擎（WebGPU / WebGL2）：和求解器角标同款细体，一眼看出跑在哪个后端 */
+.perf-badge .perf-badge-engine {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 400;
+    opacity: 0.72;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    padding-left: 8px;
+    border-left: 1px solid rgba(120, 120, 140, 0.22);
+}
+
+.perf-badge .perf-badge-engine:empty {
+    display: none;
+}
+
 /* 🩺 求解器状态：💤 = 已休眠；数字 = 本帧约束迭代遍数（语言无关，靠图标表达） */
 .perf-badge .perf-badge-solver {
     display: inline-flex;
@@ -1590,4 +1615,284 @@ input[type="color"]::-moz-color-swatch {
     .guide-card-center {
         padding: 16px 14px 14px;
     }
+}
+
+/* ============================================================
+   🎛️ 悬浮工具条（涂抹固定点 / 布料解算共用）
+   ------------------------------------------------------------
+   位置：画布底部居中，浮在 3D 层之上、拖入遮罩之下。
+   行为：只在这两个阶段出现；正在涂抹或正在拖动时自动让开
+        （降低不透明度 + 下移 + 不再接收指针），松手后滑回来。
+   ============================================================ */
+.stage-bar {
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    transform: translate(-50%, 0);
+    z-index: 56;
+    display: none;                  /* 由 script.js 控制显示 */
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100% - 24px);
+    padding: 8px 12px 10px;
+    border-radius: 22px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    box-shadow: 0 10px 30px rgba(180, 140, 160, 0.22), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+    transition: transform 0.22s var(--spring-curve), opacity 0.22s ease;
+    pointer-events: auto;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* 涂抹 / 拖动时让开：淡掉、下移、不吃指针 */
+.stage-bar.shy {
+    opacity: 0.16;
+    transform: translate(-50%, 55%);
+    pointer-events: none;
+}
+
+/* 收起成一个小圆钮 */
+.stage-bar.collapsed {
+    padding: 0;
+    gap: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+}
+.stage-bar.collapsed .stage-bar-row,
+.stage-bar.collapsed .stage-bar-hint {
+    display: none !important;
+}
+
+.stage-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: nowrap;
+}
+
+.stage-btn {
+    /* 全局 button 规则是 width:100% + 果冻胶囊造型，这里必须逐项压回来，
+       否则每颗按钮都会撑满整条工具条（实测每颗 426px）。 */
+    width: auto;
+    min-width: 46px;
+    height: 46px;
+    flex: 0 0 auto;
+    padding: 4px 6px;
+    border: none;
+    border-radius: 14px;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    color: var(--text-muted);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.15;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+}
+/* 关掉全局果冻按钮那两层高光（它们默认 z-index:-1，会漏到背景上去） */
+.stage-btn::before, .stage-btn::after {
+    content: none;
+    display: none;
+}
+.stage-btn:hover {
+    background: rgba(234, 177, 194, 0.2);
+    color: var(--primary-dark);
+    /* 取消全局 hover 的上浮 + 放大，工具条要稳稳贴着底边 */
+    transform: none;
+    box-shadow: none;
+}
+.stage-btn:active {
+    transform: translateY(1px) scale(0.96);
+    box-shadow: none;
+}
+.stage-btn i {
+    font-size: 15px;
+}
+
+/* 当前选中的工具：粉底 + 白色描边（和主面板的 .btn-active 呼应） */
+.stage-btn-on {
+    background: linear-gradient(135deg, rgba(252, 234, 240, 0.95), rgba(234, 177, 194, 0.85));
+    color: var(--primary-dark);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.85), 0 3px 10px rgba(234, 177, 194, 0.45);
+}
+
+.stage-btn-primary {
+    background: linear-gradient(135deg, rgba(234, 177, 194, 0.92), rgba(217, 148, 170, 0.85));
+    color: #fff;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 4px 12px rgba(234, 177, 194, 0.5);
+}
+.stage-btn-primary:hover {
+    background: linear-gradient(135deg, rgba(240, 190, 205, 0.95), rgba(222, 155, 176, 0.9));
+    color: #fff;
+}
+
+.stage-sep {
+    width: 1px;
+    height: 26px;
+    margin: 0 4px;
+    background: rgba(180, 160, 175, 0.24);
+    flex-shrink: 0;
+}
+
+/* 笔刷大小：滑块 + 数值，和主面板"红线粗细"共用同一个状态。
+   排版改成两行（第一行标签 + 数值，第二行整条滑杆），并单独给这条滑杆定义轨道和滑块：
+   全局那条 range 轨道高 10px、滑块 22px，
+   塞进工具条这一颗 46px 高的按钮行里时，滑块会比文字高一大截，
+   压到旁边的"大小"二字上 —— 看起来像一颗贴着标签飞出去的球，这就是违和感的来源。 */
+.stage-size {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 10px;
+    min-width: 96px;
+    height: 46px;
+}
+.stage-size-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+}
+.stage-size-label {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text-muted);
+    white-space: nowrap;
+    line-height: 1;
+}
+.stage-size-value {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--primary-dark);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+.stage-size input[type="range"] {
+    width: 100%;
+    height: 14px;          /* 留出滑块的活动高度，避免被裁 */
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.stage-size input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background:
+        linear-gradient(90deg, rgba(234, 177, 194, 0.95) 0 var(--val), rgba(236, 233, 240, 0.8) var(--val) 100%);
+    box-shadow:
+        inset 0 1px 2px rgba(180, 150, 165, 0.18),
+        0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.stage-size input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -4px;      /* (6 - 14) / 2，让滑块正好骑在轨道正中 */
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fbe4ec 42%, var(--primary) 100%);
+    box-shadow: 0 1px 4px rgba(234, 177, 194, 0.55), inset 0 -1px 2px rgba(0, 0, 0, 0.06);
+    transition: transform 0.18s ease;
+}
+.stage-size input[type="range"]::-webkit-slider-thumb:active {
+    transform: scale(1.18);
+}
+
+/* 提示行：模仿参考图里那块灰色说明标签 */
+.stage-bar-hint {
+    max-width: 100%;
+    padding: 4px 10px;
+    border-radius: 10px;
+    background: rgba(120, 120, 140, 0.14);
+    color: var(--text-main);
+    font-size: 10px;
+    line-height: 1.35;
+    text-align: center;
+}
+
+.stage-bar-toggle {
+    /* 同样是全局 button 规则下的按钮，尺寸与高光都要压回来 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    height: 15px;
+    flex: 0 0 auto;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: rgba(140, 130, 150, 0.5);
+    font-size: 9px;
+    cursor: pointer;
+}
+.stage-bar-toggle::before, .stage-bar-toggle::after {
+    content: none;
+    display: none;
+}
+.stage-bar-toggle:hover {
+    color: var(--primary-dark);
+    transform: none;
+    box-shadow: none;
+}
+.stage-bar.collapsed .stage-bar-toggle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--primary-dark);
+    font-size: 14px;
+}
+
+@media (max-width: 760px) {
+    .stage-btn { min-width: 38px; height: 40px; font-size: 8px; }
+    .stage-btn i { font-size: 13px; }
+    .stage-size { min-width: 70px; }
+    .stage-size input[type="range"] { width: 62px; }
+    .stage-bar-hint { display: none; }
+}
+
+@media (max-width: 460px) {
+    .stage-btn span { display: none; }   /* 极窄屏只留图标，避免挤爆 */
+    .stage-btn { min-width: 34px; }
+}
+
+/* 工具条出现时，左下角的致谢块让开。
+   工具条是 absolute + 底部居中、宽 452（解算阶段 237）：
+   视口 1440 时两者还留着 39px 空隙，但从 1300 往下就开始横向压上去
+   （1200 实测重叠 81px、900 是 46px）。所以只在窄于 1300 时把致谢块上移，
+   宽屏保持原样，不用无故把说明文字挪到画面中间。 */
+@media (max-width: 1300px) {
+    body.stage-bar-on .canvas-info {
+        bottom: 150px;
+        /* 上移后会浮在深色画布上，原来的 0.55 透明度托不住文字（实测糊成一团），
+           这里把底板加厚才看得清。 */
+        background: rgba(255, 255, 255, 0.88);
+    }
+}
+@media (max-width: 1024px) {
+    body.stage-bar-on .canvas-info { bottom: 140px; }
+}
+@media (max-width: 760px) {
+    body.stage-bar-on .canvas-info { bottom: 130px; }
 }
