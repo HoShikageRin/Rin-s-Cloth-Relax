@@ -1,4 +1,9 @@
 # Third-party Notices
+This license applies only to the original code written by the author,
+excluding third-party libraries in the vendor folder and font assets.
+Third-party libraries and font assets are governed by their respective licenses.
+
+
 This repository uses the following third-party works, which retain their original licenses:
 
 1. Three.js
