@@ -1,3 +1,11 @@
+> **Important Notice**
+> The original source code of this project is released under a **Non-Commercial Source-Available License** (see [LICENSE](./LICENSE)).
+> Any commercial use of this project's original code is prohibited.
+> Redistribution, repackaging, public hosting or sharing of this project's original code (modified or unmodified) to third parties is also prohibited, even for non-commercial use.
+>
+> The third-party components listed in this file (libraries, fonts, and assets) are **governed by their own original licenses** and are **not** subject to this project's restrictions. For example, three.js are themselves licensed for commercial use under their upstream licenses — that permission comes from their own terms, not from this project.
+
+
 # Third-party Notices
 This license applies only to the original code written by the author,
 excluding third-party libraries in the vendor folder and font assets.
