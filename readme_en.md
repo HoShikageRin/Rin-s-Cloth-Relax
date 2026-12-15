@@ -37,6 +37,8 @@ Export settings are as follows:
 📌 For personal learning and entertainment use only.
 
 ## License
-The original source code of this project is released under the MIT License.
-All third-party libraries under the `vendor/` directory retain their original licenses.
+This project is **source-available, NON-COMMERCIAL ONLY**.
+You are allowed to view, run, modify and fork for personal learning.
+Commercial use, monetization, selling or integration into commercial products is prohibited.
 See [LICENSE](./LICENSE) for details.
+> Note: Third-party dependencies (three.js, fonts) retain their original licenses independently.
