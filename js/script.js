@@ -866,7 +866,7 @@ const physicsPresets = {
     // ==========================================================
     cotton: {
         // 
-        stiffness: 0.55, maxStretch: 1.18, damping: 0.06, mass: 30, meshRes: 48, maxDrag: 0.6, iterations: 8, hz: 100,
+        stiffness: 0.55, maxStretch: 1.18, damping: 0.06, mass: 30, meshRes: 36, maxDrag: 0.6, iterations: 8, hz: 100,
         plasticity: false, plRate: 0.05, plThreshold: 1.06, plRecovery: 0.002, plMax: 1.4,
         bend: 0.3, shear: 1.05, stiffX: 1, stiffY: 1, springDamp: 0.025,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.80,
@@ -876,7 +876,7 @@ const physicsPresets = {
         // ?
         //  maxStretch 1.42?1.03?2.2 ?
         // ???
-        stiffness: 0.48, maxStretch: 1.18, damping: 0.07, mass: 35, meshRes: 48, maxDrag: 0.75, iterations: 8, hz: 100,
+        stiffness: 0.48, maxStretch: 1.18, damping: 0.07, mass: 35, meshRes: 36, maxDrag: 0.75, iterations: 8, hz: 100,
         plasticity: true, plRate: 0.05, plThreshold: 1.06, plRecovery: 0.003, plMax: 1.45,
         bend: 0.26, shear: 1.05, stiffX: 1, stiffY: 1, springDamp: 0.025,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.80,
@@ -884,7 +884,7 @@ const physicsPresets = {
     },
     linen: {
         // 
-        stiffness: 0.72, maxStretch: 1.14, damping: 0.06, mass: 25, meshRes: 48, maxDrag: 0.5, iterations: 8, hz: 100,
+        stiffness: 0.72, maxStretch: 1.14, damping: 0.06, mass: 25, meshRes: 40, maxDrag: 0.5, iterations: 8, hz: 100,
         plasticity: true, plRate: 0.05, plThreshold: 1.04, plRecovery: 0.002, plMax: 1.8,
         bend: 0.38, shear: 1.25, stiffX: 1.3, stiffY: 1.05, springDamp: 0.03,
         windSpatial: 4.5, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.85,
@@ -892,7 +892,7 @@ const physicsPresets = {
     },
     wool: {
         // ?
-        stiffness: 0.62, maxStretch: 1.16, damping: 0.085, mass: 55, meshRes: 52, maxDrag: 0.5, iterations: 8, hz: 100,
+        stiffness: 0.62, maxStretch: 1.16, damping: 0.085, mass: 55, meshRes: 44, maxDrag: 0.5, iterations: 8, hz: 100,
         plasticity: false, plRate: 0.05, plThreshold: 1.05, plRecovery: 0.002, plMax: 2,
         bend: 0.42, shear: 1.3, stiffX: 1.2, stiffY: 1.1, springDamp: 0.04,
         windSpatial: 4.5, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.85,
@@ -900,7 +900,7 @@ const physicsPresets = {
     },
     velvet: {
         // ?
-        stiffness: 0.55, maxStretch: 1.18, damping: 0.09, mass: 60, meshRes: 52, maxDrag: 0.6, iterations: 8, hz: 100,
+        stiffness: 0.55, maxStretch: 1.18, damping: 0.09, mass: 60, meshRes: 44, maxDrag: 0.6, iterations: 8, hz: 100,
         plasticity: true, plRate: 0.07, plThreshold: 1.06, plRecovery: 0.001, plMax: 2.2,
         bend: 0.22, shear: 0.95, stiffX: 1.1, stiffY: 1, springDamp: 0.05,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.82,
@@ -908,7 +908,7 @@ const physicsPresets = {
     },
     worsted_wool: {
         // ?
-        stiffness: 0.82, maxStretch: 1.08, damping: 0.1, mass: 85, meshRes: 52, maxDrag: 0.3, iterations: 8, hz: 110,
+        stiffness: 0.82, maxStretch: 1.08, damping: 0.1, mass: 85, meshRes: 44, maxDrag: 0.3, iterations: 8, hz: 110,
         plasticity: false, plRate: 0.04, plThreshold: 1.03, plRecovery: 0.001, plMax: 1.6,
         bend: 0.58, shear: 1.55, stiffX: 1.35, stiffY: 1.2, springDamp: 0.06,
         windSpatial: 4.5, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.86,
@@ -916,7 +916,7 @@ const physicsPresets = {
     },
     tr_blend: {
         // TR ??
-        stiffness: 0.6, maxStretch: 1.22, damping: 0.07, mass: 40, meshRes: 48, maxDrag: 0.5, iterations: 8, hz: 100,
+        stiffness: 0.6, maxStretch: 1.22, damping: 0.07, mass: 40, meshRes: 40, maxDrag: 0.5, iterations: 8, hz: 100,
         plasticity: false, plRate: 0.04, plThreshold: 1.08, plRecovery: 0.003, plMax: 1.8,
         bend: 0.3, shear: 1.15, stiffX: 1.1, stiffY: 1, springDamp: 0.03,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.80,
@@ -924,7 +924,7 @@ const physicsPresets = {
     },
     polyester: {
         // ?
-        stiffness: 0.68, maxStretch: 1.28, damping: 0.055, mass: 25, meshRes: 52, maxDrag: 0.5, iterations: 8, hz: 100,
+        stiffness: 0.68, maxStretch: 1.28, damping: 0.055, mass: 25, meshRes: 42, maxDrag: 0.5, iterations: 8, hz: 100,
         plasticity: false, plRate: 0.02, plThreshold: 1.1, plRecovery: 0.006, plMax: 1.5,
         bend: 0.32, shear: 1.3, stiffX: 1.2, stiffY: 1.15, springDamp: 0.03,
         windSpatial: 5.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.78,
@@ -932,7 +932,7 @@ const physicsPresets = {
     },
     nylon: {
         // 
-        stiffness: 0.64, maxStretch: 1.34, damping: 0.045, mass: 15, meshRes: 52, maxDrag: 0.7, iterations: 9, hz: 100,
+        stiffness: 0.64, maxStretch: 1.34, damping: 0.045, mass: 15, meshRes: 42, maxDrag: 0.7, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.03, plThreshold: 1.12, plRecovery: 0.005, plMax: 1.6,
         bend: 0.2, shear: 1.05, stiffX: 1.1, stiffY: 1.05, springDamp: 0.02,
         windSpatial: 5.2, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.55,
@@ -940,7 +940,7 @@ const physicsPresets = {
     },
     terry: {
         // 
-        stiffness: 0.6, maxStretch: 1.3, damping: 0.13, mass: 75, meshRes: 52, maxDrag: 0.6, iterations: 9, hz: 100,
+        stiffness: 0.6, maxStretch: 1.3, damping: 0.13, mass: 75, meshRes: 44, maxDrag: 0.6, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.05, plThreshold: 1.06, plRecovery: 0.002, plMax: 1.8,
         bend: 0.3, shear: 1.1, stiffX: 1.1, stiffY: 1.05, springDamp: 0.07,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.92,
@@ -948,7 +948,7 @@ const physicsPresets = {
     },
     felt: {
         // 
-        stiffness: 0.7, maxStretch: 1.12, damping: 0.16, mass: 60, meshRes: 48, maxDrag: 0.45, iterations: 9, hz: 100,
+        stiffness: 0.7, maxStretch: 1.12, damping: 0.16, mass: 60, meshRes: 40, maxDrag: 0.45, iterations: 9, hz: 100,
         plasticity: true, plRate: 0.06, plThreshold: 1.04, plRecovery: 0.002, plMax: 1.6,
         bend: 0.62, shear: 1.4, stiffX: 1.15, stiffY: 1.1, springDamp: 0.15,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.90,
@@ -956,7 +956,7 @@ const physicsPresets = {
     },
     corduroy: {
         // ?
-        stiffness: 0.56, maxStretch: 1.22, damping: 0.12, mass: 85, meshRes: 52, maxDrag: 0.45, iterations: 9, hz: 100,
+        stiffness: 0.56, maxStretch: 1.22, damping: 0.12, mass: 85, meshRes: 44, maxDrag: 0.45, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.04, plThreshold: 1.06, plRecovery: 0.002, plMax: 1.8,
         bend: 0.4, shear: 1.1, stiffX: 1.1, stiffY: 1.05, springDamp: 0.05,
         windSpatial: 4.2, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.88,
@@ -964,7 +964,7 @@ const physicsPresets = {
     },
     sherpa: {
         // 
-        stiffness: 0.4, maxStretch: 1.38, damping: 0.17, mass: 70, meshRes: 52, maxDrag: 0.7, iterations: 9, hz: 100,
+        stiffness: 0.4, maxStretch: 1.38, damping: 0.17, mass: 70, meshRes: 42, maxDrag: 0.7, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.06, plThreshold: 1.05, plRecovery: 0.003, plMax: 2,
         bend: 0.2, shear: 0.9, stiffX: 1, stiffY: 1, springDamp: 0.07,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.90,
@@ -972,7 +972,7 @@ const physicsPresets = {
     },
     chenille: {
         // 
-        stiffness: 0.52, maxStretch: 1.16, damping: 0.185, mass: 120, meshRes: 52, maxDrag: 0.4, iterations: 9, hz: 110,
+        stiffness: 0.52, maxStretch: 1.16, damping: 0.185, mass: 120, meshRes: 42, maxDrag: 0.4, iterations: 9, hz: 110,
         plasticity: true, plRate: 0.03, plThreshold: 1.1, plRecovery: 0.001, plMax: 1.6,
         bend: 0.3, shear: 1.2, stiffX: 1.15, stiffY: 1.1, springDamp: 0.09,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.92,
@@ -980,7 +980,7 @@ const physicsPresets = {
     },
     mohair: {
         // 
-        stiffness: 0.5, maxStretch: 1.28, damping: 0.1, mass: 50, meshRes: 52, maxDrag: 0.55, iterations: 9, hz: 100,
+        stiffness: 0.5, maxStretch: 1.28, damping: 0.1, mass: 50, meshRes: 44, maxDrag: 0.55, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.05, plThreshold: 1.05, plRecovery: 0.002, plMax: 1.8,
         bend: 0.4, shear: 1.15, stiffX: 1.1, stiffY: 1.05, springDamp: 0.06,
         windSpatial: 4.4, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.86,
@@ -988,7 +988,7 @@ const physicsPresets = {
     },
     satin: {
         // 
-        stiffness: 0.42, maxStretch: 1.38, damping: 0.05, mass: 45, meshRes: 52, maxDrag: 0.7, iterations: 9, hz: 100,
+        stiffness: 0.42, maxStretch: 1.38, damping: 0.05, mass: 45, meshRes: 44, maxDrag: 0.7, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.03, plThreshold: 1.1, plRecovery: 0.004, plMax: 1.7,
         bend: 0.07, shear: 0.75, stiffX: 1, stiffY: 1, springDamp: 0.02,
         windSpatial: 4.6, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.55,
@@ -996,7 +996,7 @@ const physicsPresets = {
     },
     taffeta: {
         // ""?
-        stiffness: 0.86, maxStretch: 1.06, damping: 0.06, mass: 30, meshRes: 52, maxDrag: 0.4, iterations: 9, hz: 100,
+        stiffness: 0.86, maxStretch: 1.06, damping: 0.06, mass: 30, meshRes: 44, maxDrag: 0.4, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.03, plThreshold: 1.05, plRecovery: 0.002, plMax: 1.5,
         bend: 0.7, shear: 1.6, stiffX: 1.2, stiffY: 1.15, springDamp: 0.04,
         windSpatial: 4.8, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.80,
@@ -1004,7 +1004,7 @@ const physicsPresets = {
     },
     organza: {
         // ?
-        stiffness: 0.76, maxStretch: 1.1, damping: 0.05, mass: 7, meshRes: 52, maxDrag: 0.6, iterations: 9, hz: 100,
+        stiffness: 0.76, maxStretch: 1.1, damping: 0.05, mass: 7, meshRes: 44, maxDrag: 0.6, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.02, plThreshold: 1.1, plRecovery: 0.006, plMax: 1.4,
         bend: 0.5, shear: 1.45, stiffX: 1.15, stiffY: 1, springDamp: 0.03,
         windSpatial: 5.2, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.55,
@@ -1013,7 +1013,7 @@ const physicsPresets = {
     tulle: {
         // ?
         // ?0.32 / 1.7 ??
-        stiffness: 0.55, maxStretch: 1.35, damping: 0.045, mass: 3.2, meshRes: 52, maxDrag: 1.0, iterations: 9, hz: 100,
+        stiffness: 0.55, maxStretch: 1.35, damping: 0.045, mass: 3.2, meshRes: 44, maxDrag: 1.0, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.01, plThreshold: 1.35, plRecovery: 0.015, plMax: 1.3,
         bend: 0.05, shear: 0.55, stiffX: 1, stiffY: 1, springDamp: 0.01,
         windSpatial: 6.2, windZ: 0.05, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.40,
@@ -1021,7 +1021,7 @@ const physicsPresets = {
     },
     lace: {
         // 
-        stiffness: 0.3, maxStretch: 1.55, damping: 0.04, mass: 4.5, meshRes: 52, maxDrag: 0.9, iterations: 9, hz: 100,
+        stiffness: 0.3, maxStretch: 1.55, damping: 0.04, mass: 4.5, meshRes: 44, maxDrag: 0.9, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.02, plThreshold: 1.3, plRecovery: 0.01, plMax: 1.4,
         bend: 0.02, shear: 0.5, stiffX: 1, stiffY: 1, springDamp: 0.01,
         windSpatial: 5.8, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.45,
@@ -1029,7 +1029,7 @@ const physicsPresets = {
     },
     silk: {
         // 
-        stiffness: 0.3, maxStretch: 1.5, damping: 0.03, mass: 8, meshRes: 52, maxDrag: 0.8, iterations: 9, hz: 100,
+        stiffness: 0.3, maxStretch: 1.5, damping: 0.03, mass: 8, meshRes: 44, maxDrag: 0.8, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.02, plThreshold: 1.15, plRecovery: 0.005, plMax: 1.5,
         bend: 0.05, shear: 0.6, stiffX: 1, stiffY: 1, springDamp: 0.01,
         windSpatial: 5.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.50,
@@ -1037,7 +1037,7 @@ const physicsPresets = {
     },
     chiffon: {
         // 
-        stiffness: 0.24, maxStretch: 1.4, damping: 0.02, mass: 4, meshRes: 52, maxDrag: 1.0, iterations: 9, hz: 100,
+        stiffness: 0.24, maxStretch: 1.4, damping: 0.02, mass: 4, meshRes: 44, maxDrag: 1.0, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.01, plThreshold: 1.2, plRecovery: 0.01, plMax: 1.3,
         bend: 0.02, shear: 0.5, stiffX: 1, stiffY: 1, springDamp: 0.02,
         windSpatial: 6.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.40,
@@ -1045,7 +1045,7 @@ const physicsPresets = {
     },
     gauze: {
         // 
-        stiffness: 0.36, maxStretch: 1.7, damping: 0.035, mass: 5, meshRes: 52, maxDrag: 1.1, iterations: 9, hz: 100,
+        stiffness: 0.36, maxStretch: 1.7, damping: 0.035, mass: 5, meshRes: 44, maxDrag: 1.1, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.02, plThreshold: 1.25, plRecovery: 0.008, plMax: 1.4,
         bend: 0.03, shear: 0.6, stiffX: 1, stiffY: 1, springDamp: 0.02,
         windSpatial: 6.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.50,
@@ -1054,7 +1054,7 @@ const physicsPresets = {
     spidersilk: {
         // "?"?
         // ?0.22 / 2.3 
-        stiffness: 0.36, maxStretch: 2.0, damping: 0.02, mass: 1.5, meshRes: 52, maxDrag: 2.6, iterations: 9, hz: 100,
+        stiffness: 0.36, maxStretch: 2.0, damping: 0.02, mass: 1.5, meshRes: 44, maxDrag: 2.6, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.01, plThreshold: 1.3, plRecovery: 0.01, plMax: 1.5,
         bend: 0, shear: 0.3, stiffX: 1, stiffY: 1, springDamp: 0.01,
         windSpatial: 7.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.30,
@@ -1062,7 +1062,7 @@ const physicsPresets = {
     },
     flag: {
         // ?
-        stiffness: 0.34, maxStretch: 1.45, damping: 0.03, mass: 9, meshRes: 52, maxDrag: 0.9, iterations: 9, hz: 100,
+        stiffness: 0.34, maxStretch: 1.45, damping: 0.03, mass: 9, meshRes: 44, maxDrag: 0.9, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.02, plThreshold: 1.2, plRecovery: 0.006, plMax: 1.5,
         bend: 0.09, shear: 0.7, stiffX: 1, stiffY: 1, springDamp: 0.02,
         windSpatial: 5.6, windZ: 0.10, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.50,
@@ -1071,7 +1071,7 @@ const physicsPresets = {
     spandex: {
         // 
         // ?0.32 / 2.55 
-        stiffness: 0.6, maxStretch: 2.2, damping: 0.045, mass: 16, meshRes: 52, maxDrag: 1.8, iterations: 9, hz: 100,
+        stiffness: 0.6, maxStretch: 2.2, damping: 0.045, mass: 16, meshRes: 44, maxDrag: 1.8, iterations: 9, hz: 100,
         plasticity: false, plRate: 0, plThreshold: 2, plRecovery: 0.03, plMax: 1.2,
         bend: 0.06, shear: 0.45, stiffX: 1, stiffY: 1, springDamp: 0.08,
         windSpatial: 4.4, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.60,
@@ -1079,7 +1079,7 @@ const physicsPresets = {
     },
     sportmesh: {
         // ?
-        stiffness: 0.48, maxStretch: 1.55, damping: 0.05, mass: 12, meshRes: 52, maxDrag: 0.8, iterations: 9, hz: 100,
+        stiffness: 0.48, maxStretch: 1.55, damping: 0.05, mass: 12, meshRes: 44, maxDrag: 0.8, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.02, plThreshold: 1.18, plRecovery: 0.01, plMax: 1.4,
         bend: 0.18, shear: 0.85, stiffX: 1, stiffY: 1, springDamp: 0.03,
         windSpatial: 5.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.70,
@@ -1091,7 +1091,7 @@ const physicsPresets = {
     // ==========================================================
     denim: {
         // 
-        stiffness: 0.8, maxStretch: 1.1, damping: 0.125, mass: 75, meshRes: 52, maxDrag: 0.4, iterations: 9, hz: 110,
+        stiffness: 0.8, maxStretch: 1.1, damping: 0.125, mass: 75, meshRes: 44, maxDrag: 0.4, iterations: 9, hz: 110,
         plasticity: false, plRate: 0.03, plThreshold: 1.05, plRecovery: 0.002, plMax: 1.8,
         bend: 0.55, shear: 1.3, stiffX: 1.2, stiffY: 1.1, springDamp: 0.06,
         windSpatial: 4.5, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.90,
@@ -1099,7 +1099,7 @@ const physicsPresets = {
     },
     canvas: {
         // 
-        stiffness: 0.75, maxStretch: 1.05, damping: 0.12, mass: 100, meshRes: 52, maxDrag: 0.3, iterations: 9, hz: 110,
+        stiffness: 0.75, maxStretch: 1.05, damping: 0.12, mass: 100, meshRes: 44, maxDrag: 0.3, iterations: 9, hz: 110,
         plasticity: false, plRate: 0.06, plThreshold: 1.03, plRecovery: 0.001, plMax: 2,
         bend: 0.7, shear: 1.4, stiffX: 1.3, stiffY: 1.3, springDamp: 0.08,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.95,
@@ -1107,7 +1107,7 @@ const physicsPresets = {
     },
     vinyl_banner: {
         //  PVC ??
-        stiffness: 0.72, maxStretch: 1.12, damping: 0.135, mass: 90, meshRes: 52, maxDrag: 0.35, iterations: 9, hz: 110,
+        stiffness: 0.72, maxStretch: 1.12, damping: 0.135, mass: 90, meshRes: 44, maxDrag: 0.35, iterations: 9, hz: 110,
         plasticity: true, plRate: 0.05, plThreshold: 1.08, plRecovery: 0.001, plMax: 2.2,
         bend: 0.55, shear: 1.35, stiffX: 1.25, stiffY: 1.2, springDamp: 0.08,
         windSpatial: 4.2, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.90,
@@ -1115,7 +1115,7 @@ const physicsPresets = {
     },
     awning: {
         // 
-        stiffness: 0.74, maxStretch: 1.14, damping: 0.14, mass: 80, meshRes: 48, maxDrag: 0.3, iterations: 9, hz: 110,
+        stiffness: 0.74, maxStretch: 1.14, damping: 0.14, mass: 80, meshRes: 40, maxDrag: 0.3, iterations: 9, hz: 110,
         plasticity: false, plRate: 0.04, plThreshold: 1.05, plRecovery: 0.002, plMax: 1.8,
         bend: 0.5, shear: 1.3, stiffX: 1.2, stiffY: 1.15, springDamp: 0.09,
         windSpatial: 4.2, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.90,
@@ -1123,7 +1123,7 @@ const physicsPresets = {
     },
     burlap: {
         // "?
-        stiffness: 0.82, maxStretch: 1.1, damping: 0.17, mass: 110, meshRes: 48, maxDrag: 0.3, iterations: 9, hz: 110,
+        stiffness: 0.82, maxStretch: 1.1, damping: 0.17, mass: 110, meshRes: 40, maxDrag: 0.3, iterations: 9, hz: 110,
         plasticity: true, plRate: 0.08, plThreshold: 1.06, plRecovery: 0.001, plMax: 2,
         bend: 0.6, shear: 1.5, stiffX: 1.2, stiffY: 1.15, springDamp: 0.12,
         windSpatial: 3.8, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.95,
@@ -1131,7 +1131,7 @@ const physicsPresets = {
     },
     straw_mat: {
         // 
-        stiffness: 0.86, maxStretch: 1.03, damping: 0.11, mass: 65, meshRes: 44, maxDrag: 0.2, iterations: 9, hz: 110,
+        stiffness: 0.86, maxStretch: 1.03, damping: 0.11, mass: 65, meshRes: 32, maxDrag: 0.2, iterations: 9, hz: 110,
         plasticity: true, plRate: 0.03, plThreshold: 1.02, plRecovery: 0, plMax: 1.5,
         bend: 0.7, shear: 1.6, stiffX: 1.25, stiffY: 1.25, springDamp: 0.1,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.90,
@@ -1139,7 +1139,7 @@ const physicsPresets = {
     },
     leather: {
         // 
-        stiffness: 0.85, maxStretch: 1.15, damping: 0.155, mass: 90, meshRes: 52, maxDrag: 0.4, iterations: 9, hz: 110,
+        stiffness: 0.85, maxStretch: 1.15, damping: 0.155, mass: 90, meshRes: 44, maxDrag: 0.4, iterations: 9, hz: 110,
         plasticity: true, plRate: 0.05, plThreshold: 1.1, plRecovery: 0.001, plMax: 2.5,
         bend: 0.6, shear: 1.4, stiffX: 1.3, stiffY: 1.3, springDamp: 0.1,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.90,
@@ -1147,7 +1147,7 @@ const physicsPresets = {
     },
     suede: {
         // 
-        stiffness: 0.78, maxStretch: 1.12, damping: 0.19, mass: 100, meshRes: 52, maxDrag: 0.35, iterations: 9, hz: 110,
+        stiffness: 0.78, maxStretch: 1.12, damping: 0.19, mass: 100, meshRes: 42, maxDrag: 0.35, iterations: 9, hz: 110,
         plasticity: true, plRate: 0.06, plThreshold: 1.09, plRecovery: 0.001, plMax: 2.4,
         bend: 0.5, shear: 1.3, stiffX: 1.2, stiffY: 1.2, springDamp: 0.12,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.93,
@@ -1155,7 +1155,7 @@ const physicsPresets = {
     },
     metal: {
         // ""
-        stiffness: 0.9, maxStretch: 1.1, damping: 0.2, mass: 120, meshRes: 52, maxDrag: 0.2, iterations: 9, hz: 110,
+        stiffness: 0.9, maxStretch: 1.1, damping: 0.2, mass: 120, meshRes: 42, maxDrag: 0.2, iterations: 9, hz: 110,
         plasticity: true, plRate: 0.05, plThreshold: 1.1, plRecovery: 0.001, plMax: 1.5,
         bend: 0.65, shear: 1.6, stiffX: 1.2, stiffY: 1.2, springDamp: 0.15,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.95,
@@ -1163,7 +1163,7 @@ const physicsPresets = {
     },
     metalsheet: {
         // 
-        stiffness: 0.9, maxStretch: 1.04, damping: 0.22, mass: 120, meshRes: 40, maxDrag: 0.2, iterations: 9, hz: 110,
+        stiffness: 0.9, maxStretch: 1.04, damping: 0.22, mass: 120, meshRes: 30, maxDrag: 0.2, iterations: 9, hz: 110,
         plasticity: true, plRate: 0.03, plThreshold: 1.06, plRecovery: 0, plMax: 2.5,
         bend: 0.7, shear: 1.6, stiffX: 1.35, stiffY: 1.35, springDamp: 0.2,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.95,
@@ -1176,7 +1176,7 @@ const physicsPresets = {
     rubber: {
         // 
         // ?0.2 / 2.8 
-        stiffness: 0.7, maxStretch: 2.1, damping: 0.08, mass: 60, meshRes: 48, maxDrag: 2.0, iterations: 9, hz: 110,
+        stiffness: 0.7, maxStretch: 2.1, damping: 0.08, mass: 60, meshRes: 36, maxDrag: 2.0, iterations: 9, hz: 110,
         plasticity: false, plRate: 0, plThreshold: 2, plRecovery: 0.05, plMax: 1.1,
         bend: 0.1, shear: 0.4, stiffX: 1, stiffY: 1, springDamp: 0.1,
         windSpatial: 3.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.80,
@@ -1184,7 +1184,7 @@ const physicsPresets = {
     },
     silicone: {
         // ?
-        stiffness: 0.9, maxStretch: 1.1, damping: 0.18, mass: 110, meshRes: 52, maxDrag: 1.2, iterations: 9, hz: 110,
+        stiffness: 0.9, maxStretch: 1.1, damping: 0.18, mass: 110, meshRes: 42, maxDrag: 1.2, iterations: 9, hz: 110,
         plasticity: false, plRate: 0, plThreshold: 2, plRecovery: 0.04, plMax: 1.2,
         bend: 0.25, shear: 0.6, stiffX: 1, stiffY: 1, springDamp: 0.2,
         windSpatial: 3.5, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.80,
@@ -1192,7 +1192,7 @@ const physicsPresets = {
     },
     neoprene: {
         // 
-        stiffness: 0.45, maxStretch: 1.8, damping: 0.12, mass: 70, meshRes: 48, maxDrag: 1.0, iterations: 9, hz: 100,
+        stiffness: 0.45, maxStretch: 1.8, damping: 0.12, mass: 70, meshRes: 36, maxDrag: 1.0, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.02, plThreshold: 1.5, plRecovery: 0.02, plMax: 1.5,
         bend: 0.5, shear: 0.8, stiffX: 1, stiffY: 1, springDamp: 0.15,
         windSpatial: 3.5, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.80,
@@ -1201,7 +1201,7 @@ const physicsPresets = {
     jelly: {
         // ?? duang duang ?
         // ?0.15 / 2.5 
-        stiffness: 0.42, maxStretch: 1.75, damping: 0.09, mass: 100, meshRes: 48, maxDrag: 2.5, iterations: 9, hz: 110,
+        stiffness: 0.42, maxStretch: 1.75, damping: 0.09, mass: 100, meshRes: 36, maxDrag: 2.5, iterations: 9, hz: 110,
         plasticity: false, plRate: 0, plThreshold: 2, plRecovery: 0.05, plMax: 1.1,
         bend: 0.05, shear: 0.3, stiffX: 1, stiffY: 1, springDamp: 0.15,
         windSpatial: 3.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.50,
@@ -1209,7 +1209,7 @@ const physicsPresets = {
     },
     foam: {
         // EVA ?
-        stiffness: 0.88, maxStretch: 1.04, damping: 0.09, mass: 10, meshRes: 48, maxDrag: 0.5, iterations: 9, hz: 100,
+        stiffness: 0.88, maxStretch: 1.04, damping: 0.09, mass: 10, meshRes: 36, maxDrag: 0.5, iterations: 9, hz: 100,
         plasticity: true, plRate: 0.16, plThreshold: 1.02, plRecovery: 0.002, plMax: 2,
         bend: 0.7, shear: 1.6, stiffX: 1.1, stiffY: 1.1, springDamp: 0.14,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.70,
@@ -1217,7 +1217,7 @@ const physicsPresets = {
     },
     paper: {
         // 
-        stiffness: 0.7, maxStretch: 1.03, damping: 0.11, mass: 6, meshRes: 40, maxDrag: 0.2, iterations: 6, hz: 80,
+        stiffness: 0.7, maxStretch: 1.03, damping: 0.11, mass: 6, meshRes: 24, maxDrag: 0.2, iterations: 6, hz: 80,
         plasticity: true, plRate: 0.25, plThreshold: 1.01, plRecovery: 0, plMax: 2,
         bend: 0.7, shear: 1.6, stiffX: 1.3, stiffY: 1, springDamp: 0.1,
         windSpatial: 5.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.70,
@@ -1226,7 +1226,7 @@ const physicsPresets = {
     plastic: {
         // ?
         // ?0.4 / 1.6 
-        stiffness: 0.68, maxStretch: 1.25, damping: 0.06, mass: 8, meshRes: 52, maxDrag: 1.2, iterations: 9, hz: 100,
+        stiffness: 0.68, maxStretch: 1.25, damping: 0.06, mass: 8, meshRes: 42, maxDrag: 1.2, iterations: 9, hz: 100,
         plasticity: true, plRate: 0.12, plThreshold: 1.1, plRecovery: 0.001, plMax: 2.5,
         bend: 0.22, shear: 0.5, stiffX: 1, stiffY: 1, springDamp: 0.04,
         windSpatial: 5.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.60,
@@ -1234,7 +1234,7 @@ const physicsPresets = {
     },
     bubble_wrap: {
         // ?
-        stiffness: 0.52, maxStretch: 1.28, damping: 0.09, mass: 7, meshRes: 52, maxDrag: 0.8, iterations: 9, hz: 100,
+        stiffness: 0.52, maxStretch: 1.28, damping: 0.09, mass: 7, meshRes: 42, maxDrag: 0.8, iterations: 9, hz: 100,
         plasticity: true, plRate: 0.2, plThreshold: 1.04, plRecovery: 0, plMax: 2.5,
         bend: 0.3, shear: 1.1, stiffX: 1, stiffY: 1, springDamp: 0.03,
         windSpatial: 5.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.60,
@@ -1242,7 +1242,7 @@ const physicsPresets = {
     },
     clingfilm: {
         // ?
-        stiffness: 0.62, maxStretch: 2.1, damping: 0.045, mass: 4, meshRes: 52, maxDrag: 1.8, iterations: 9, hz: 110,
+        stiffness: 0.62, maxStretch: 2.1, damping: 0.045, mass: 4, meshRes: 44, maxDrag: 1.8, iterations: 9, hz: 110,
         plasticity: false, plRate: 0.03, plThreshold: 1.8, plRecovery: 0.005, plMax: 2,
         bend: 0.1, shear: 0.5, stiffX: 1, stiffY: 1, springDamp: 0.03,
         windSpatial: 6.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.95,
@@ -1253,7 +1253,7 @@ const physicsPresets = {
     // ==========================================================
     oxford: {
         //  + PU ?
-        stiffness: 0.68, maxStretch: 1.18, damping: 0.1, mass: 55, meshRes: 52, maxDrag: 0.4, iterations: 9, hz: 100,
+        stiffness: 0.68, maxStretch: 1.18, damping: 0.1, mass: 55, meshRes: 42, maxDrag: 0.4, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.04, plThreshold: 1.06, plRecovery: 0.002, plMax: 1.8,
         bend: 0.45, shear: 1.25, stiffX: 1.15, stiffY: 1.1, springDamp: 0.05,
         windSpatial: 4.2, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.88,
@@ -1261,7 +1261,7 @@ const physicsPresets = {
     },
     duck_canvas: {
         // 
-        stiffness: 0.82, maxStretch: 1.06, damping: 0.15, mass: 120, meshRes: 48, maxDrag: 0.3, iterations: 9, hz: 110,
+        stiffness: 0.82, maxStretch: 1.06, damping: 0.15, mass: 120, meshRes: 40, maxDrag: 0.3, iterations: 9, hz: 110,
         plasticity: false, plRate: 0.03, plThreshold: 1.03, plRecovery: 0.001, plMax: 1.6,
         bend: 0.7, shear: 1.5, stiffX: 1.3, stiffY: 1.3, springDamp: 0.1,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.95,
@@ -1269,7 +1269,7 @@ const physicsPresets = {
     },
     sateen: {
         // 
-        stiffness: 0.45, maxStretch: 1.32, damping: 0.06, mass: 50, meshRes: 52, maxDrag: 0.7, iterations: 9, hz: 100,
+        stiffness: 0.45, maxStretch: 1.32, damping: 0.06, mass: 50, meshRes: 44, maxDrag: 0.7, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.03, plThreshold: 1.12, plRecovery: 0.005, plMax: 1.6,
         bend: 0.1, shear: 0.8, stiffX: 1, stiffY: 1, springDamp: 0.02,
         windSpatial: 4.6, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.60,
@@ -1277,7 +1277,7 @@ const physicsPresets = {
     },
     jersey: {
         // ?
-        stiffness: 0.4, maxStretch: 1.45, damping: 0.07, mass: 35, meshRes: 52, maxDrag: 0.7, iterations: 9, hz: 100,
+        stiffness: 0.4, maxStretch: 1.45, damping: 0.07, mass: 35, meshRes: 44, maxDrag: 0.7, iterations: 9, hz: 100,
         plasticity: true, plRate: 0.07, plThreshold: 1.05, plRecovery: 0.004, plMax: 1.7,
         bend: 0.12, shear: 0.75, stiffX: 1, stiffY: 0.95, springDamp: 0.03,
         windSpatial: 4.8, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.70,
@@ -1285,7 +1285,7 @@ const physicsPresets = {
     },
     rib_knit: {
         // 
-        stiffness: 0.5, maxStretch: 1.35, damping: 0.08, mass: 40, meshRes: 52, maxDrag: 0.6, iterations: 9, hz: 100,
+        stiffness: 0.5, maxStretch: 1.35, damping: 0.08, mass: 40, meshRes: 44, maxDrag: 0.6, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.05, plThreshold: 1.08, plRecovery: 0.004, plMax: 1.6,
         bend: 0.25, shear: 0.9, stiffX: 1.2, stiffY: 0.9, springDamp: 0.04,
         windSpatial: 4.4, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.75,
@@ -1293,7 +1293,7 @@ const physicsPresets = {
     },
     plisse: {
         // 
-        stiffness: 0.75, maxStretch: 1.08, damping: 0.08, mass: 40, meshRes: 52, maxDrag: 0.4, iterations: 9, hz: 100,
+        stiffness: 0.75, maxStretch: 1.08, damping: 0.08, mass: 40, meshRes: 44, maxDrag: 0.4, iterations: 9, hz: 100,
         plasticity: true, plRate: 0.04, plThreshold: 1.04, plRecovery: 0, plMax: 1.8,
         bend: 0.7, shear: 1.6, stiffX: 1.15, stiffY: 1, springDamp: 0.06,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.85,
@@ -1301,7 +1301,7 @@ const physicsPresets = {
     },
     tweed: {
         // 
-        stiffness: 0.72, maxStretch: 1.12, damping: 0.17, mass: 95, meshRes: 52, maxDrag: 0.4, iterations: 9, hz: 100,
+        stiffness: 0.72, maxStretch: 1.12, damping: 0.17, mass: 95, meshRes: 42, maxDrag: 0.4, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.04, plThreshold: 1.05, plRecovery: 0.002, plMax: 1.7,
         bend: 0.55, shear: 1.35, stiffX: 1.1, stiffY: 1.1, springDamp: 0.09,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.92,
@@ -1309,7 +1309,7 @@ const physicsPresets = {
     },
     bamboo_mat: {
         // 
-        stiffness: 0.8, maxStretch: 1.03, damping: 0.12, mass: 70, meshRes: 48, maxDrag: 0.2, iterations: 9, hz: 110,
+        stiffness: 0.8, maxStretch: 1.03, damping: 0.12, mass: 70, meshRes: 36, maxDrag: 0.2, iterations: 9, hz: 110,
         plasticity: true, plRate: 0.03, plThreshold: 1.02, plRecovery: 0, plMax: 1.5,
         bend: 0.7, shear: 1.6, stiffX: 1.3, stiffY: 1.3, springDamp: 0.1,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.90,
@@ -1317,7 +1317,7 @@ const physicsPresets = {
     },
     tinfoil: {
         // 
-        stiffness: 0.6, maxStretch: 1.15, damping: 0.05, mass: 4, meshRes: 48, maxDrag: 0.5, iterations: 9, hz: 100,
+        stiffness: 0.6, maxStretch: 1.15, damping: 0.05, mass: 4, meshRes: 40, maxDrag: 0.5, iterations: 9, hz: 100,
         plasticity: true, plRate: 0.3, plThreshold: 1.01, plRecovery: 0, plMax: 2.4,
         bend: 0.35, shear: 0.9, stiffX: 1, stiffY: 1, springDamp: 0.03,
         windSpatial: 5.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.60,
@@ -1325,7 +1325,7 @@ const physicsPresets = {
     },
     cork: {
         // 
-        stiffness: 0.85, maxStretch: 1.05, damping: 0.2, mass: 45, meshRes: 48, maxDrag: 0.3, iterations: 9, hz: 100,
+        stiffness: 0.85, maxStretch: 1.05, damping: 0.2, mass: 45, meshRes: 36, maxDrag: 0.3, iterations: 9, hz: 100,
         plasticity: true, plRate: 0.1, plThreshold: 1.02, plRecovery: 0.001, plMax: 1.6,
         bend: 0.7, shear: 1.6, stiffX: 1.2, stiffY: 1.2, springDamp: 0.12,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.95,
@@ -1333,7 +1333,7 @@ const physicsPresets = {
     },
     devore: {
         // 
-        stiffness: 0.35, maxStretch: 1.5, damping: 0.06, mass: 18, meshRes: 52, maxDrag: 0.9, iterations: 9, hz: 100,
+        stiffness: 0.35, maxStretch: 1.5, damping: 0.06, mass: 18, meshRes: 44, maxDrag: 0.9, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.03, plThreshold: 1.15, plRecovery: 0.006, plMax: 1.5,
         bend: 0.06, shear: 0.6, stiffX: 1, stiffY: 1, springDamp: 0.02,
         windSpatial: 5.2, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.55,
@@ -1341,7 +1341,7 @@ const physicsPresets = {
     },
     perforated: {
         // 
-        stiffness: 0.8, maxStretch: 1.12, damping: 0.07, mass: 35, meshRes: 52, maxDrag: 0.5, iterations: 9, hz: 100,
+        stiffness: 0.8, maxStretch: 1.12, damping: 0.07, mass: 35, meshRes: 44, maxDrag: 0.5, iterations: 9, hz: 100,
         plasticity: true, plRate: 0.08, plThreshold: 1.06, plRecovery: 0.002, plMax: 1.8,
         bend: 0.6, shear: 1.5, stiffX: 1.2, stiffY: 1.2, springDamp: 0.05,
         windSpatial: 4.4, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.85,
@@ -1349,7 +1349,7 @@ const physicsPresets = {
     },
     mesh_banner: {
         // 
-        stiffness: 0.65, maxStretch: 1.3, damping: 0.08, mass: 30, meshRes: 52, maxDrag: 0.6, iterations: 9, hz: 100,
+        stiffness: 0.65, maxStretch: 1.3, damping: 0.08, mass: 30, meshRes: 42, maxDrag: 0.6, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.03, plThreshold: 1.1, plRecovery: 0.004, plMax: 1.6,
         bend: 0.3, shear: 1.2, stiffX: 1.1, stiffY: 1.05, springDamp: 0.04,
         windSpatial: 4.6, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.80,
@@ -1357,7 +1357,7 @@ const physicsPresets = {
     },
     habotai: {
         // 
-        stiffness: 0.3, maxStretch: 1.48, damping: 0.03, mass: 6, meshRes: 52, maxDrag: 1.0, iterations: 9, hz: 100,
+        stiffness: 0.3, maxStretch: 1.48, damping: 0.03, mass: 6, meshRes: 44, maxDrag: 1.0, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.02, plThreshold: 1.18, plRecovery: 0.008, plMax: 1.4,
         bend: 0.04, shear: 0.55, stiffX: 1, stiffY: 1, springDamp: 0.01,
         windSpatial: 5.4, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.45,
@@ -1365,7 +1365,7 @@ const physicsPresets = {
     },
     fishnet: {
         //  + 
-        stiffness: 0.38, maxStretch: 1.9, damping: 0.035, mass: 6, meshRes: 52, maxDrag: 1.2, iterations: 9, hz: 100,
+        stiffness: 0.38, maxStretch: 1.9, damping: 0.035, mass: 6, meshRes: 42, maxDrag: 1.2, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.01, plThreshold: 1.4, plRecovery: 0.02, plMax: 1.4,
         bend: 0.1, shear: 0.5, stiffX: 1, stiffY: 1, springDamp: 0.03,
         windSpatial: 6.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.55,
@@ -1373,7 +1373,7 @@ const physicsPresets = {
     },
     glitter_seqn: {
         // 
-        stiffness: 0.78, maxStretch: 1.1, damping: 0.15, mass: 85, meshRes: 48, maxDrag: 0.35, iterations: 9, hz: 110,
+        stiffness: 0.78, maxStretch: 1.1, damping: 0.15, mass: 85, meshRes: 40, maxDrag: 0.35, iterations: 9, hz: 110,
         plasticity: false, plRate: 0.03, plThreshold: 1.04, plRecovery: 0.001, plMax: 1.5,
         bend: 0.6, shear: 1.5, stiffX: 1.15, stiffY: 1.15, springDamp: 0.1,
         windSpatial: 4.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.90,
@@ -1381,7 +1381,7 @@ const physicsPresets = {
     },
     fleece: {
         // 
-        stiffness: 0.4, maxStretch: 1.4, damping: 0.16, mass: 30, meshRes: 52, maxDrag: 0.6, iterations: 9, hz: 100,
+        stiffness: 0.4, maxStretch: 1.4, damping: 0.16, mass: 30, meshRes: 42, maxDrag: 0.6, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.05, plThreshold: 1.06, plRecovery: 0.003, plMax: 1.8,
         bend: 0.18, shear: 0.85, stiffX: 1, stiffY: 1, springDamp: 0.06,
         windSpatial: 4.2, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.88,
@@ -1389,7 +1389,7 @@ const physicsPresets = {
     },
     hook: {
         // 
-        stiffness: 0.5, maxStretch: 1.55, damping: 0.06, mass: 20, meshRes: 52, maxDrag: 1.0, iterations: 9, hz: 100,
+        stiffness: 0.5, maxStretch: 1.55, damping: 0.06, mass: 20, meshRes: 42, maxDrag: 1.0, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.03, plThreshold: 1.2, plRecovery: 0.008, plMax: 1.5,
         bend: 0.12, shear: 0.7, stiffX: 1, stiffY: 1, springDamp: 0.03,
         windSpatial: 5.0, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.60,
@@ -1397,7 +1397,7 @@ const physicsPresets = {
     },
     cable_knit: {
         // 
-        stiffness: 0.62, maxStretch: 1.25, damping: 0.13, mass: 60, meshRes: 52, maxDrag: 0.6, iterations: 9, hz: 100,
+        stiffness: 0.62, maxStretch: 1.25, damping: 0.13, mass: 60, meshRes: 44, maxDrag: 0.6, iterations: 9, hz: 100,
         plasticity: false, plRate: 0.04, plThreshold: 1.07, plRecovery: 0.003, plMax: 1.7,
         bend: 0.55, shear: 1.1, stiffX: 1.1, stiffY: 1.1, springDamp: 0.07,
         windSpatial: 4.2, windZ: 0.0, gravAngle: 0, ground: true, groundY: -1.5, groundFric: 0.88,
