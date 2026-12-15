@@ -35,3 +35,8 @@ Export settings are as follows:
 💡 Chrome / Edge recommended; higher mesh resolution increases performance overhead.
 
 📌 For personal learning and entertainment use only.
+
+## License
+The original source code of this project is released under the MIT License.
+All third-party libraries under the `vendor/` directory retain their original licenses.
+See [LICENSE](./LICENSE) for details.

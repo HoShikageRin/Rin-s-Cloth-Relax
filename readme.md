@@ -35,3 +35,8 @@
 💡 推荐 Chrome / Edge；网格分辨率越高，性能开销越大
 
 📌 仅供个人学习娱乐使用 
+
+## License
+The original source code of this project is released under the MIT License.
+All third-party libraries under the `vendor/` directory retain their original licenses.
+See [LICENSE](./LICENSE) for details.
