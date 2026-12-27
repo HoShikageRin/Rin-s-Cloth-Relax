@@ -1,0 +1,186 @@
+// Solver budgets are independent of the mechanical response of each fabric.
+const families = {
+    woven: {shear: 1.05, stiffX: 0.95, stiffY: 1.05, springDamp: 0.03, windSpatial: 4, airExp: 0.12, dragStr: 0.45, maxDrag: 0.7, maxVel: 0.3, collFric: 0.55},
+    silk: {shear: 0.65, stiffX: 0.9, stiffY: 1.05, springDamp: 0.01, windSpatial: 5, airExp: 0.08, dragStr: 0.55, maxDrag: 0.9, maxVel: 0.4, collFric: 0.25, groundFric: 0.4},
+    net: {shear: 0.4, stiffX: 0.85, stiffY: 1.05, springDamp: 0.02, windSpatial: 6, airExp: 0.05, dragStr: 0.5, maxDrag: 1, maxVel: 0.35, collFric: 0.45},
+    pile: {shear: 0.85, springDamp: 0.06, windSpatial: 3, airExp: 0.1, dragStr: 0.4, maxDrag: 0.7, maxVel: 0.26, collFric: 0.8, groundFric: 0.9},
+    knit: {shear: 0.5, stiffX: 0.65, stiffY: 1.1, springDamp: 0.04, windSpatial: 4, airExp: 0.1, dragStr: 0.5, maxDrag: 1.2, maxVel: 0.34, collFric: 0.65},
+    heavy: {shear: 1.35, stiffX: 1, stiffY: 1.1, springDamp: 0.05, windSpatial: 3, airExp: 0.1, dragStr: 0.4, maxDrag: 0.5, maxVel: 0.25, collFric: 0.7},
+    elastic: {shear: 0.55, springDamp: 0.03, windSpatial: 3, airExp: 0.08, dragStr: 0.55, maxDrag: 1.6, maxVel: 0.42, collFric: 0.85, groundFric: 0.95},
+    sheet: {shear: 1.5, springDamp: 0.04, windSpatial: 2, airExp: 0.08, dragStr: 0.35, maxDrag: 0.4, maxVel: 0.24, collFric: 0.4, groundFric: 0.55},
+    film: {shear: 0.8, springDamp: 0.02, windSpatial: 6, airExp: 0.06, dragStr: 0.5, maxDrag: 0.9, maxVel: 0.36, collFric: 0.35, groundFric: 0.45}
+};
+
+function fabric(family, meshRes, iterations, hz, mass, stiffness, maxStretch, bend, damping, dragResistance, overrides) {
+    return { ...family, meshRes, iterations, hz, mass, stiffness, maxStretch, bend, damping, dragResistance, ...overrides };
+}
+
+export const physicsPresets = {
+    // woven: mesh, iterations, Hz, mass, stiffness, stretch, bend, damping, drag resistance
+    cotton: fabric(families.woven, 36, 8, 100, 30, .62, 1.2, .24, .06, .32),
+    washed_cotton: fabric(families.woven, 36, 8, 100, 28, .51, 1.3, .14, .07, .26),
+    linen: fabric(families.woven, 40, 8, 100, 34, .79, 1.1, .44, .05, .42, {plasticity: true, plRate: 0.02, plThreshold: 1.06, plRecovery: 0.004, plMax: 1.1}),
+    worsted_wool: fabric(families.woven, 44, 8, 110, 54, .72, 1.2, .36, .06, .44),
+    tr_blend: fabric(families.woven, 40, 8, 100, 36, .66, 1.2, .29, .05, .34),
+    polyester: fabric(families.woven, 42, 8, 100, 23, .68, 1.2, .18, .04, .25),
+    nylon: fabric(families.woven, 42, 9, 100, 17, .71, 1.3, .13, .04, .21),
+    taffeta: fabric(families.woven, 44, 9, 100, 21, .81, 1.1, .53, .04, .29),
+    organza: fabric(families.woven, 44, 9, 100, 9, .74, 1.1, .39, .05, .18),
+    plisse: fabric(families.woven, 44, 9, 100, 31, .66, 1.4, .46, .06, .36, {stiffX: 0.55, stiffY: 1.4}),
+    flag: fabric(families.woven, 44, 9, 100, 14, .64, 1.2, .12, .03, .19, {windSpatial: 3}),
+    // silk: mesh, iterations, Hz, mass, stiffness, stretch, bend, damping, drag resistance
+    silk: fabric(families.silk, 44, 9, 100, 10, .54, 1.2, .05, .04, .12),
+    habotai: fabric(families.silk, 44, 9, 100, 7, .49, 1.2, .04, .05, .1),
+    satin: fabric(families.silk, 44, 9, 100, 26, .61, 1.2, .1, .04, .2),
+    sateen: fabric(families.silk, 44, 9, 100, 39, .65, 1.2, .19, .06, .29),
+    chiffon: fabric(families.silk, 44, 9, 100, 5, .42, 1.3, .02, .06, .08),
+    spidersilk: fabric(families.silk, 44, 9, 100, 3, .75, 1.5, .01, .03, .07),
+    devore: fabric(families.silk, 44, 9, 100, 16, .47, 1.3, .08, .05, .17),
+    // net: mesh, iterations, Hz, mass, stiffness, stretch, bend, damping, drag resistance
+    tulle: fabric(families.net, 44, 9, 100, 6, .51, 1.3, .16, .05, .11),
+    lace: fabric(families.net, 44, 9, 100, 12, .44, 1.4, .09, .06, .18),
+    gauze: fabric(families.net, 44, 9, 100, 8, .38, 1.4, .04, .07, .14),
+    fishnet: fabric(families.net, 42, 9, 100, 11, .35, 1.9, .05, .05, .16, {shear: 0.2}),
+    sportmesh: fabric(families.net, 44, 9, 100, 18, .48, 1.5, .11, .05, .23),
+    mesh_banner: fabric(families.net, 42, 9, 100, 42, .73, 1.2, .32, .06, .45, {shear: 0.95}),
+    // pile: mesh, iterations, Hz, mass, stiffness, stretch, bend, damping, drag resistance
+    wool: fabric(families.pile, 44, 8, 100, 52, .54, 1.3, .31, .08, .46),
+    velvet: fabric(families.pile, 44, 8, 100, 58, .58, 1.2, .18, .09, .5),
+    terry: fabric(families.pile, 44, 9, 100, 68, .46, 1.4, .26, .1, .54),
+    felt: fabric(families.pile, 40, 9, 100, 57, .69, 1.2, .56, .1, .57),
+    corduroy: fabric(families.pile, 44, 9, 100, 65, .63, 1.2, .39, .08, .52, {stiffX: 0.8, stiffY: 1.3}),
+    sherpa: fabric(families.pile, 42, 9, 100, 61, .42, 1.5, .31, .11, .51),
+    chenille: fabric(families.pile, 42, 9, 110, 72, .48, 1.4, .24, .1, .56),
+    mohair: fabric(families.pile, 44, 9, 100, 41, .44, 1.4, .21, .08, .38),
+    fleece: fabric(families.pile, 42, 9, 100, 33, .43, 1.5, .22, .09, .35),
+    // knit: mesh, iterations, Hz, mass, stiffness, stretch, bend, damping, drag resistance
+    jersey: fabric(families.knit, 44, 9, 100, 26, .37, 1.6, .09, .06, .25),
+    rib_knit: fabric(families.knit, 44, 9, 100, 38, .41, 1.9, .18, .07, .31, {stiffX: 0.45, stiffY: 1.25}),
+    hook: fabric(families.knit, 42, 9, 100, 31, .43, 1.5, .15, .06, .28),
+    cable_knit: fabric(families.knit, 44, 9, 100, 66, .5, 1.5, .38, .08, .5),
+    // heavy: mesh, iterations, Hz, mass, stiffness, stretch, bend, damping, drag resistance
+    denim: fabric(families.heavy, 44, 9, 110, 74, .81, 1.2, .49, .06, .61),
+    canvas: fabric(families.heavy, 44, 9, 110, 86, .84, 1.1, .57, .07, .68),
+    duck_canvas: fabric(families.heavy, 40, 9, 110, 112, .9, 1.1, .69, .08, .77),
+    oxford: fabric(families.heavy, 42, 9, 100, 48, .73, 1.2, .34, .05, .45),
+    vinyl_banner: fabric(families.heavy, 44, 9, 110, 79, .83, 1.1, .49, .08, .64),
+    awning: fabric(families.heavy, 40, 9, 110, 88, .86, 1.1, .6, .06, .69),
+    burlap: fabric(families.heavy, 40, 9, 110, 63, .74, 1.2, .43, .08, .58),
+    leather: fabric(families.heavy, 44, 9, 110, 96, .8, 1.2, .54, .09, .71, {plasticity: true, plRate: 0.02, plThreshold: 1.12, plRecovery: 0.002, plMax: 1.2}),
+    suede: fabric(families.heavy, 42, 9, 110, 76, .71, 1.3, .37, .1, .62),
+    tweed: fabric(families.heavy, 42, 9, 100, 71, .69, 1.2, .42, .08, .56),
+    perforated: fabric(families.heavy, 44, 9, 100, 55, .72, 1.3, .39, .07, .53),
+    glitter_seqn: fabric(families.heavy, 40, 9, 110, 69, .61, 1.2, .27, .06, .55),
+    // elastic: mesh, iterations, Hz, mass, stiffness, stretch, bend, damping, drag resistance
+    spandex: fabric(families.elastic, 44, 9, 100, 21, .32, 2.2, .04, .04, .23, {stiffX: 0.8, stiffY: 0.9}),
+    rubber: fabric(families.elastic, 36, 9, 110, 65, .44, 2.5, .12, .04, .44),
+    silicone: fabric(families.elastic, 42, 9, 110, 82, .38, 2, .17, .09, .48),
+    neoprene: fabric(families.elastic, 36, 9, 100, 62, .51, 1.6, .41, .1, .52, {springDamp: 0.07}),
+    jelly: fabric(families.elastic, 36, 9, 110, 91, .23, 2.7, .03, .03, .31, {springDamp: 0.01, shear: 0.25}),
+    foam: fabric(families.elastic, 36, 9, 100, 19, .48, 1.5, .48, .12, .34),
+    // sheet: mesh, iterations, Hz, mass, stiffness, stretch, bend, damping, drag resistance
+    metal: fabric(families.sheet, 42, 9, 110, 116, .88, 1.1, .59, .05, .78, {shear: 1.6, plasticity: true, plRate: 0.06, plThreshold: 1.06, plRecovery: 0, plMax: 1.2}),
+    metalsheet: fabric(families.sheet, 30, 9, 110, 145, .96, 1.1, .88, .04, .89, {shear: 1.85, plasticity: true, plRate: 0.04, plThreshold: 1.08, plRecovery: 0, plMax: 1.1}),
+    straw_mat: fabric(families.sheet, 32, 9, 110, 62, .81, 1.2, .64, .08, .64, {stiffX: 1.4, stiffY: 0.8}),
+    bamboo_mat: fabric(families.sheet, 36, 9, 110, 92, .9, 1.1, .78, .06, .74, {stiffX: 1.65, stiffY: 0.6}),
+    cork: fabric(families.sheet, 36, 9, 100, 44, .84, 1.1, .67, .11, .59),
+    paper: fabric(families.sheet, 24, 6, 80, 9, .87, 1.1, .62, .05, .32, {plasticity: true, plRate: 0.19, plThreshold: 1.03, plRecovery: 0, plMax: 1.3}),
+    tinfoil: fabric(families.sheet, 40, 9, 100, 6, .78, 1.1, .36, .06, .27, {plasticity: true, plRate: 0.32, plThreshold: 1.02, plRecovery: 0, plMax: 1.5}),
+    // film: mesh, iterations, Hz, mass, stiffness, stretch, bend, damping, drag resistance
+    plastic: fabric(families.film, 42, 9, 100, 13, .67, 1.3, .23, .05, .26, {plasticity: true, plRate: 0.05, plThreshold: 1.16, plRecovery: 0.001, plMax: 1.3}),
+    bubble_wrap: fabric(families.film, 42, 9, 100, 12, .47, 1.4, .35, .08, .29),
+    clingfilm: fabric(families.film, 44, 9, 110, 5, .39, 1.8, .03, .06, .15, {plasticity: true, plRate: 0.09, plThreshold: 1.32, plRecovery: 0.001, plMax: 1.6}),
+};
+
+// Relief repeat and depth describe the base weave only. Noise remains a separate user layer.
+function surface(texture, repeat, depth, rough, sheen, specInt, finish = {}) {
+    return {
+        texture, repeat, depth, rough, sheen, specInt,
+        flat: false, metal: 0, opacity: 1, trans: 0, clear: 0, ior: 1.5,
+        thick: 0, atten: 0, attenCol: '#ffffff', irid: 0, iridIor: 1.3,
+        sheenCol: '#ffffff', sheenRough: rough, aniso: 0, anisoRot: 0,
+        disp: 0, specCol: '#ffffff', iridMin: 100, iridMax: 400, retro: 0,
+        ...finish
+    };
+}
+
+export const materialPresets = {
+    custom: null,
+    default: surface('none', 5, 1, .75, 0, 1),
+    // Dry fibers and raised pile
+    cotton: surface('weave', 12, .3, .88, .16, .62),
+    washed_cotton: surface('washed_cotton', 7, .5, .94, .21, .48),
+    linen: surface('flax', 7, .6, .84, .12, .65, {sheenCol:'#fff1d9', aniso:.16}),
+    wool: surface('cashmere', 6, .9, .94, .43, .46),
+    worsted_wool: surface('worsted_wool', 6, .4, .74, .24, .7, {aniso:.26, anisoRot:45}),
+    velvet: surface('fluff', 9, .3, .82, .89, .42, {sheenRough:.52, sheenCol:'#ffe5eb', aniso:.32, anisoRot:90}),
+    terry: surface('knit', 13, .7, .97, .29, .38),
+    felt: surface('felt', 6, .6, .99, .13, .31),
+    corduroy: surface('corduroy', 6, .9, .84, .49, .54, {aniso:.45, anisoRot:90}),
+    sherpa: surface('fleece', 4, 1.2, .98, .47, .36),
+    chenille: surface('fluff', 5, .8, .88, .63, .51, {sheenRough:.72}),
+    mohair: surface('cashmere', 4, .7, .79, .58, .65, {aniso:.23}),
+    fleece: surface('fleece', 8, .7, .96, .32, .42),
+    tweed: surface('tweed', 7, .8, .92, .23, .5, {sheenCol:'#fff1dd'}),
+    // Knits, prints and synthetics
+    tr_blend: surface('tr_blend', 6, .4, .67, .19, .78, {aniso:.19, anisoRot:45}),
+    polyester: surface('polyester', 8, .4, .5, .25, .87, {aniso:.3}),
+    nylon: surface('square_weave', 20, .2, .43, .17, .94, {aniso:.23, ior:1.53}),
+    flag: surface('polyester', 6, .5, .58, .21, .83, {opacity:.94}),
+    spandex: surface('jersey', 15, .2, .48, .26, .8, {aniso:.2}),
+    sportmesh: surface('mesh_fine', 8, .6, .64, .18, .78, {opacity:.85}),
+    jersey: surface('jersey', 10, .5, .83, .24, .67),
+    rib_knit: surface('rib_knit', 7, .8, .86, .3, .58, {aniso:.24, anisoRot:90}),
+    cable_knit: surface('cable_knit', 3, 1.2, .93, .37, .49),
+    hook: surface('hook', 7, .9, .9, .21, .51),
+    plisse: surface('plisse', 4, 1, .52, .27, .87, {aniso:.46, anisoRot:90}),
+    tie_dye: surface('tie_dye', 3, .4, .91, .14, .55),
+    batik: surface('batik', 4, .4, .69, .08, .74, {clear:.06}),
+    // Directional highlights and sheer fabrics
+    silk: surface('silk_habotai', 6, .2, .32, .5, .94, {aniso:.72, sheenCol:'#fff4eb', sheenRough:.48}),
+    spidersilk: surface('mesh_fine', 11, .2, .24, .43, .98, {aniso:.68, opacity:.46, irid:.09}),
+    satin: surface('sateen', 9, .2, .24, .39, .98, {aniso:.82, anisoRot:90, sheenRough:.39}),
+    sateen: surface('sateen', 7, .4, .49, .31, .81, {aniso:.42}),
+    taffeta: surface('weave', 18, .2, .39, .25, .91, {aniso:.54, anisoRot:90}),
+    habotai: surface('habotai', 7, .3, .44, .42, .9, {aniso:.51, opacity:.87}),
+    organza: surface('mesh_fine', 10, .3, .47, .3, .89, {opacity:.54, aniso:.34}),
+    tulle: surface('tulle', 7, .5, .73, .14, .66, {opacity:.39}),
+    lace: surface('hook', 5, .6, .76, .23, .68, {opacity:.69}),
+    chiffon: surface('habotai', 10, .4, .64, .26, .79, {opacity:.58}),
+    gauze: surface('gauze', 8, .5, .91, .1, .5, {opacity:.49}),
+    devore: surface('devore', 4, .7, .71, .58, .63, {opacity:.77}),
+    fishnet: surface('fishnet', 5, .6, .55, .16, .81),
+    // Heavy cloth, hides and coated surfaces
+    denim: surface('twill', 8, .7, .87, .13, .56, {aniso:.21, anisoRot:45}),
+    canvas: surface('square_weave', 13, .6, .9, .09, .49),
+    duck_canvas: surface('duck_canvas', 8, .7, .94, .11, .45),
+    oxford: surface('oxford', 10, .5, .66, .17, .74),
+    vinyl_banner: surface('vinyl_banner', 6, .5, .42, 0, .92, {clear:.26, ior:1.48}),
+    mesh_banner: surface('banner_mesh', 9, .6, .59, .06, .84, {opacity:.82}),
+    awning: surface('duck_canvas', 6, .5, .73, .08, .69, {clear:.05}),
+    burlap: surface('flax', 4, 1, .98, .08, .35, {sheenCol:'#ffe4b9'}),
+    straw_mat: surface('basket', 6, .9, .85, .11, .57),
+    bamboo_mat: surface('bamboo', 4, .9, .56, 0, .81, {clear:.1, aniso:.28}),
+    leather: surface('real_leather', 5, .7, .55, .06, .82, {clear:.09}),
+    suede: surface('suede', 7, .8, .95, .46, .39, {sheenRough:.83}),
+    cork: surface('cork', 4, .8, .98, 0, .32),
+    perforated: surface('perforated', 6, .8, .6, .04, .78),
+    rubber: surface('noise', 6, .2, .72, 0, .69, {ior:1.52}),
+    neoprene: surface('felt', 10, .3, .83, .05, .65),
+    foam: surface('stone', 9, .5, .97, 0, .35),
+    paper: surface('rice_paper', 4, .6, .92, 0, .38),
+    plastic: surface('wrinkle', 3, .3, .33, 0, .94, {clear:.21, ior:1.48}),
+    silicone: surface('none', 5, 1, .46, 0, .92, {trans:.19, ior:1.41, thick:.2, atten:2.5}),
+    bubble_wrap: surface('bubble_wrap', 5, 1, .26, 0, .96, {opacity:.77, trans:.17, clear:.19, ior:1.48, thick:.1}),
+    clingfilm: surface('plastic_wrap', 3, .5, .18, 0, .98, {opacity:.49, trans:.29, clear:.28, irid:.13}),
+    // Metals and optical finishes
+    metal: surface('noise', 5, .1, .37, 0, 1, {metal:1, aniso:.58}),
+    metalsheet: surface('none', 5, 1, .21, 0, 1, {metal:1, aniso:.27}),
+    tinfoil: surface('aluminium', 3, .7, .3, 0, 1, {metal:1}),
+    glitter_seqn: surface('glitter', 5, 1, .26, 0, 1, {metal:.81, irid:.36, iridMax:680}),
+    holographic: surface('none', 5, 1, .23, 0, 1, {metal:.48, irid:.93, iridIor:1.5, iridMin:220, iridMax:760}),
+    film: surface('plastic_wrap', 2, .2, .28, 0, .96, {opacity:.69, clear:.18, irid:.41, iridMax:620}),
+    wet_cloth: surface('washed_cotton', 7, .4, .38, .14, .97, {clear:.42, ior:1.33}),
+    glass: surface('none', 5, 1, .06, 0, 1, {trans:.94, ior:1.52, thick:.3, atten:4, disp:.06}),
+    jelly: surface('none', 5, 1, .22, 0, .97, {trans:.61, ior:1.38, thick:.7, atten:1.6, clear:.14})
+};

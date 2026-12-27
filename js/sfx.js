@@ -126,7 +126,7 @@
     // 绷紧度的满档：实测静止 0.0023、最大风 0.0165，取 0.018
     const WIND_FULL_TENSION = 0.018;
     // 布料停下后风声的收尾时间常数（秒）：短一点，用户要"立刻"消失
-    const WIND_FADE_TAIL = 0.10;
+    const WIND_FADE_TAIL = 0.026;
     // 泼水声：同一时刻只发一次，避免连续水珠每帧都炸
     let splashCooldownUntil = 0;
     /**
@@ -147,19 +147,10 @@
                 crack: Math.max(0.05, f.grain * 0.5)
             },
             wind: {
-                // 宽带：中心频率低、Q 小，听起来才是"一整片布被吹起来"而不是窄带啸叫
-                freq: Math.max(180, f.freq * 0.55),
-                q: 0.55,
-                // 高频的"呼啦"层，取割布频率的 0.4 倍（不同料子的高频质感不同）
-                hiss: Math.max(400, c.freq * 0.4),
-                hissGain: Math.max(0.03, c.grain * 0.35),
-                // 拍打感：厚料子（release 的 thump 大）拍打更响，薄纱几乎没有
-                flapGain: Math.min(0.9, 0.25 + r.thump * 2.2),
-                flapFreq: Math.max(220, r.freq * 0.7),
-                // 绷紧时摩擦音变"细"的宽度：料子越滑（friction 的 Q 越高）越窄
-                tightness: Math.max(0.6, Math.min(2.0, f.q * 1.1)),
-                // 颗粒密度：直接取摩擦颗粒率，薄纱细碎、厚布粗砺
-                grainRate: Math.max(0, f.grain)
+                rustle: 480 + f.freq * 0.57,
+                grain: f.grain,
+                weight: r.thump / 0.32,
+                snap: 115 + 0.21 * r.freq
             },
             splash: {
                 // 泼水的主体冲刷频率：取摩擦落到水里之后的"湿"版本，往低走
@@ -187,7 +178,6 @@
     let collisionSound = true;
     let windSound = true;
     // 风声链的运行状态：停吹后要记住"上一帧强度"，用来判断是不是该收声
-    let lastWindLevel = 0;
     let stateCb = null;
     let noiseBuf = null;
 
@@ -423,76 +413,42 @@
     // ----------------------------------------------------------------
     // 风吹布料：一条持续的风声链，由"布抖得多快"驱动
     // ----------------------------------------------------------------
-    // 为什么不做成一次性爆发（旧 windGust）：用户要求"布料静止时沙沙声立刻
-    // 衰减消失、不能一直有底噪"，同时要"强度跟随质点速度而不是风力线性放大"。
-    // 一个被每帧重新调制的持续链天然满足这两条：抖动停了 gain 就直接归零，
-    // 没有重新触发的循环采样，也就没有机械重复感。
-    //
-    // 三层：
-    //   body  低频宽带噪声 —— 布整体被掀起来的那片"呼呼"
-    //   hiss  高频高通噪声 —— 料子细碎的"簌簌"
-    //   flap  随机拍打颗粒 —— 大幅摆动时混进来的"啪嗒"（厚料子更明显）
+    // Independent noise bands: rolling air, fabric friction and short folds.
     function buildWindChain() {
+        const bus = ctx.createGain();
+        bus.connect(master);
+        function band(freq, q, cutoff, speed) {
+            const src = ctx.createBufferSource();
+            src.buffer = getNoiseBuffer();
+            src.loop = true;
+            src.playbackRate.value = speed;
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
+            const lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass'; lp.frequency.value = cutoff; lp.Q.value = -2;
+            const env = ctx.createGain();
+            env.gain.value = 0;
+            src.connect(bp); bp.connect(lp); lp.connect(env); env.connect(bus);
+            src.start(0, Math.random() * src.buffer.duration);
+            return { src, freq: bp.frequency, gain: env.gain };
+        }
         const spec = deriveSpecs(preset()).wind;
-        const src = ctx.createBufferSource();
-        src.buffer = getNoiseBuffer();
-        src.loop = true;
-
-        const body = ctx.createBiquadFilter();
-        body.type = "bandpass";
-        body.frequency.value = spec.freq;
-        body.Q.value = spec.q;
-
-        const bodyGain = ctx.createGain();
-        bodyGain.gain.value = 0;
-
-        const src2 = ctx.createBufferSource();
-        src2.buffer = getNoiseBuffer();
-        src2.loop = true;
-
-        const hiss = ctx.createBiquadFilter();
-        hiss.type = "highpass";
-        hiss.frequency.value = spec.hiss;
-
-        // 高频层再套一记低通，把最刺耳的那一截削掉（要求③"不要刺耳噪音"）
-        const hissLp = ctx.createBiquadFilter();
-        hissLp.type = "lowpass";
-        hissLp.frequency.value = Math.min(12000, spec.hiss * 2.6);
-        hissLp.Q.value = 0.5;
-
-        const hissGain = ctx.createGain();
-        hissGain.gain.value = 0;
-
-        src.connect(body); body.connect(bodyGain); bodyGain.connect(master);
-        src2.connect(hiss); hiss.connect(hissLp); hissLp.connect(hissGain); hissGain.connect(master);
-
-        // 两条源用不同的随机起点，叠起来不会出现同相位的"嗡嗡"
-        src.start(0, Math.random() * (noiseBuf.duration - 0.4));
-        src2.start(0, Math.random() * (noiseBuf.duration - 0.4));
-
-        return { src, src2, body, hiss, hissLp, bodyGain, hissGain, lastFlap: 0, phase: Math.random() * Math.PI * 2 };
+        return { bus, spec, air: band(180, 0.68, 760, 0.81),
+            cloth: band(spec.rustle, 0.78, 4100, 1.03), flap: band(spec.snap, 1.1, 1450, 0.94),
+            last: ctx.currentTime, nextFlap: ctx.currentTime + 0.16,
+            swell: 0, flutter: 0, level: 0, quietSince: null };
     }
 
     function destroyWindChain() {
         const chain = windChain;
         if (!chain) return;
         windChain = null;
-        try {
-            chain.bodyGain.gain.cancelScheduledValues(ctx.currentTime);
-            chain.bodyGain.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
-            chain.hissGain.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
-            chain.src.stop(ctx.currentTime + 0.2);
-            chain.src2.stop(ctx.currentTime + 0.2);
-        } catch (e) {}
-        setTimeout(() => {
-            try {
-                chain.src.disconnect(); chain.body.disconnect(); chain.bodyGain.disconnect();
-                chain.src2.disconnect(); chain.hiss.disconnect(); chain.hissLp.disconnect(); chain.hissGain.disconnect();
-            } catch (e) {}
-        }, 320);
+        const t = ctx.currentTime;
+        chain.bus.gain.setTargetAtTime(0, t, 0.009);
+        chain.air.src.onended = () => chain.bus.disconnect();
+        for (const layer of [chain.air, chain.cloth, chain.flap]) layer.src.stop(t + 0.07);
     }
 
-    // ----------------------------------------------------------------
     // 对外接口
     // ----------------------------------------------------------------
     const ClothSFX = {
@@ -826,72 +782,61 @@
             const g = Math.max(0, Math.min(1, Number(gust) || 0));
             const t = ctx.currentTime;
 
-            // 布不动了：直接收声。这是要求⑤的关键 —— 不留任何底噪。
-            if (m <= WIND_SILENT_BELOW) {
-                if (windChain) {
-                    windChain.bodyGain.gain.setTargetAtTime(0, t, WIND_FADE_TAIL);
-                    windChain.hissGain.gain.setTargetAtTime(0, t, WIND_FADE_TAIL);
-                    lastWindLevel = 0;
-                }
+            if (m <= WIND_SILENT_BELOW || gains.wind === 0) {
+                if (!windChain) return;
+                if (windChain.quietSince === null) {
+                    windChain.quietSince = t;
+                    windChain.bus.gain.setTargetAtTime(0, t, WIND_FADE_TAIL);
+                } else if (t - windChain.quietSince > 0.35) destroyWindChain();
                 return;
             }
-
-            if (!windChain) windChain = buildWindChain();
-            const chain = windChain;
-            const full = preset();
-            const spec = deriveSpecs(full).wind;
-            const pGain = full.gain * gains.wind;
-
-            // 强度：把"格/秒"折算成 0~1。实测（风力滑块 0.1→2.0）：
-            // 微风 0.62、中 1.34、较强 3.06、强 3.68、最大 8.78。
-            // 用 0.42 次幂做感知压缩：14 倍的运动量折成 3 倍的响度，
-            // 微风听得见、大风不至于炸，中间是连续的而不是跳档。
-            const intensity = Math.min(1, m / WIND_FULL_MOTION);
-            const driven = Math.pow(intensity, 0.42);
-            lastWindLevel = driven;
-
-            // 音色随绷紧度走：越绷越"细"（中心频率抬高、Q 变窄），
-            // 松弛抖动时频率回落、Q 放平 —— 听感更柔和（要求②④）。
+            const w = windChain || (windChain = buildWindChain());
+            const dt = Math.min(0.1, Math.max(0, t - w.last));
+            w.last = t;
+            if (w.quietSince !== null) {
+                w.bus.gain.setTargetAtTime(1, t, 0.035);
+                w.quietSince = null;
+                w.level = 0;
+            }
+            // Two time scales of correlated turbulence, independent of render FPS.
+            function drift(previous, seconds) {
+                const decay = Math.exp(-dt / seconds);
+                return decay * previous + Math.sqrt(1 - decay * decay) * (2 * Math.random() - 1);
+            }
+            w.swell = drift(w.swell, 0.67);
+            w.flutter = drift(w.flutter, 0.075);
+            const wave = Math.tanh(w.swell), ripple = Math.tanh(w.flutter);
+            const speed = Math.min(1, (m - WIND_SILENT_BELOW) / (WIND_FULL_MOTION - WIND_SILENT_BELOW));
+            const level = Math.sqrt(speed), surge = Math.max(0, level - w.level);
+            w.level += (level - w.level) * (1 - Math.exp(-dt / 0.18));
             const tight = Math.min(1, ten / WIND_FULL_TENSION);
-            const bodyFreq = spec.freq * (0.85 + driven * 0.5) * (1 + tight * 0.55);
-            chain.body.frequency.setTargetAtTime(bodyFreq, t, 0.09);
-            chain.body.Q.setTargetAtTime(spec.q + tight * spec.tightness, t, 0.09);
+            const volume = preset().gain * gains.wind * level;
+            const { weight, rustle, grain, snap } = w.spec;
+            w.air.freq.setTargetAtTime(130 + 165 * level + 48 * wave, t, 0.085);
+            w.air.gain.setTargetAtTime(volume * (0.102 + 0.034 * wave + 0.025 * weight), t, 0.06);
+            w.cloth.freq.setTargetAtTime(rustle * (0.74 + 0.36 * tight + 0.23 * level + 0.11 * ripple), t, 0.04);
+            const detail = (0.018 + 0.044 * grain) * (0.5 + tight * 0.34 + g * 0.4 + ripple * 0.32);
+            w.cloth.gain.setTargetAtTime(volume * detail, t, 0.026);
 
-            // 音量：低频层跟着强度，高频层主要跟着"细碎程度"（绷紧 + 快抖）
-            // 0.030 是"最小可闻"到"满响"的跨度：实测风力拉满时 RMS 约 0.05，
-            // 和碰撞声（0.09）比起来不抢戏，但明显能听见。
-            const bodyLevel = driven * 0.050 * pGain;
-            const hissLevel = driven * spec.hissGain * (0.28 + tight * 0.60) * pGain;
-            chain.bodyGain.gain.setTargetAtTime(Math.min(0.12, bodyLevel), t, 0.07);
-            chain.hissGain.gain.setTargetAtTime(Math.min(0.085, hissLevel), t, 0.07);
-            // 高频层的截止跟着强度走：抖得越猛，越放出一点高频（但仍被 lowpass 压住）
-            chain.hissLp.frequency.setTargetAtTime(
-                Math.min(13000, spec.hiss * (2.2 + driven * 1.6)), t, 0.1
-            );
-
-            // 拍打声：只有大幅摆动才混进来，厚料子（flapGain 大）更明显。
-            // 密度随强度上升，但有最小间隔，避免变成机枪。
-            if (g > 0.18 && spec.flapGain > 0 && t - chain.lastFlap > 0.075) {
-                const rate = g * g * (0.4 + spec.grainRate * 3.5);
-                if (Math.random() < rate * 0.5) {
-                    chain.lastFlap = t;
-                    spawnGrain(
-                        { freq: spec.flapFreq },
-                        {
-                            dur: 0.05 + g * 0.06,
-                            amp: (0.03 + 0.09 * g) * spec.flapGain * pGain,
-                            freq: spec.flapFreq * (0.85 + Math.random() * 0.4),
-                            q: 1.3
-                        }
-                    );
-                }
+            // A fold snaps on a surge, not on a frame counter. Reuse a muted band.
+            const force = level * (0.68 * g + 0.32 * level);
+            const rate = force * force * (1.9 + 4 * grain) + surge * force * 12;
+            if (force > 0.18 && t >= w.nextFlap && Math.random() < 1 - Math.exp(-rate * dt)) {
+                w.nextFlap = t + 0.15 + Math.random() * 0.16;
+                const peak = volume * force * (0.045 + 0.14 * weight) * (0.7 + Math.random() * 0.5);
+                const pitch = snap * (0.9 + Math.random() * 0.45 + tight * 0.3);
+                w.flap.freq.setValueAtTime(pitch, t);
+                w.flap.freq.exponentialRampToValueAtTime(pitch * 0.48, t + 0.09);
+                w.flap.gain.setValueAtTime(0, t);
+                w.flap.gain.linearRampToValueAtTime(peak, t + 0.012);
+                w.flap.gain.exponentialRampToValueAtTime(Math.max(1e-7, peak * 0.002), t + 0.14);
+                w.flap.gain.linearRampToValueAtTime(0, t + 0.15);
             }
         },
 
         /** 停止风声（松手 / 关风 / 重置时主动收掉，不等下一次调用来判断） */
         windStop() {
             if (windChain) destroyWindChain();
-            lastWindLevel = 0;
         },
 
         /**
