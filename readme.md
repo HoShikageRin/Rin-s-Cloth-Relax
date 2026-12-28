@@ -4,7 +4,7 @@
 
 # 星糖凛布料解压站
 
-✨ 基于three.js实现的 ~~（Verlet+质点）~~（26/11/12已重写） XPBD算法 布料解算物理沙盒
+✨ 用 Three.js WebGPU 把图片变成可以拖拽、揉捏和撕扯的布料。支持 Cannon.js、自写 XPBD（默认）和自写 PBD。
 
 所有运算在浏览器本地完成，图片不上传服务器。
 
@@ -34,11 +34,18 @@
 
 💡 推荐 Chrome / Edge；网格分辨率越高，性能开销越大
 
-📌 仅供个人学习娱乐使用 
+## 对比三种求解器
 
-## License
-This project is **source-available, NON-COMMERCIAL ONLY**.
-You are allowed to view, run, modify and fork for personal learning.
-Commercial use, monetization, selling or integration into commercial products is prohibited.
-See [LICENSE](./LICENSE) for details.
-> Note: Third-party dependencies (three.js, fonts) retain their original licenses independently.
+先选一种物理预设，再到 **物理与风力 → 物理基础 → 物理求解器** 切换。三种求解器共用 65 套预设。切换时保留当前布料、固定点和剪切结果，垂坠和回弹表现会有差别。大幅拉扯时，Cannon.js 适配器会限制单次回正距离和回弹速度，减少松手时布料突然弹飞的情况。
+
+## 主要文件
+
+- [布料模拟与自写求解器](./js/physics-lowspec.js)：重力、风力、碰撞处理、XPBD 和 PBD。
+- [Cannon.js 适配器](./js/cannon-cloth.js)：将布料约束交给[本地 Cannon.js 0.6.2](./js/vendor/cannon-0.6.2.min.js) 求解。
+- [物理与材质预设](./js/fabric-presets.js)、[表面纹理](./js/surface-relief.js)：包括 25 种程序化噪波。
+
+## 许可与致谢
+
+本项目原创代码和文档**仅供个人非商业学习**。可为此目的查看、在本地运行和修改。禁止商用、再分发、公开发布副本或公开托管，详见[项目许可](./LICENSE)。
+
+感谢 Three.js、Cannon.js、Font Awesome、包图小白体和极影毁片和圆。各组件的授权独立于本项目，详见[第三方致谢与许可](./NOTICE.md)。

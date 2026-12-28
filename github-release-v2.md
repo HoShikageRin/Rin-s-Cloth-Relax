@@ -7,13 +7,13 @@
 ## ① 仓库 About（一句话，填在 GitHub 仓库右上角的 Description 里）
 
 ```
-把一张图片变成可以随手揉捏的布料 —— three.js WebGPU + XPBD 实时布料解压沙盒，全部运算在浏览器本地完成。
+把一张图片变成可以随手揉捏的布料 —— Three.js WebGPU 渲染，支持 Cannon.js、XPBD 和 PBD 的实时布料解压沙盒，全部运算在浏览器本地完成。
 ```
 
 English:
 
 ```
-Turn any image into a cloth you can grab, stretch and tear — a real-time cloth relaxation sandbox built on three.js WebGPU + XPBD. Everything runs locally in your browser.
+Turn any image into a cloth you can grab, stretch and tear — a real-time cloth relaxation sandbox built on Three.js WebGPU with a choice of Cannon.js, XPBD or PBD. Everything runs locally in your browser.
 ```
 
 ---
@@ -34,7 +34,8 @@ v2.0 — WebGPU 重制版
 ## ✨ 换了引擎
 - 渲染后端从 WebGL 迁到 **three.js WebGPU**，材质改用新的节点材质体系，光影、反射、透明度的表现整体上一个台阶。
 - 机器或浏览器不支持时可以在设置里**一键退回 WebGL2**，不会打不开。
-- 布料求解器重写为 **XPBD**（原来是 Verlet + 质点）。同一块布现在更"听话"：该软的地方软，该绷的地方绷，长时间揉捏也不会自己抖起来。
+- 可随时切换 **Cannon.js、自写 XPBD（默认）和自写 PBD**。共用 65 套预设，切换时保留固定点和剪切结果。
+- Cannon.js 适配器限制过度拉扯时的回正距离和回弹速度，减少松手弹飞。感谢 Cannon.js 作者，库版本为 0.6.2，采用 MIT 许可。
 - 自碰撞和休眠判定重做：布料不再自己穿进自己，静止后安静待着，不会周期性抽动。
 
 ## 🎨 材质
@@ -73,7 +74,8 @@ This one is not a patch — the whole rendering and solving foundation was repla
 ## ✨ New engine
 - Rendering moved from WebGL to **three.js WebGPU**, with the new node-material system. Lighting, reflections and transparency all look noticeably better.
 - A **one-click fallback to WebGL2** is available where WebGPU is unsupported.
-- The cloth solver was rewritten as **XPBD** (was Verlet + mass points). Cloth now behaves properly: soft where it should be, taut where it should be, and it no longer buzzes on its own after long sessions.
+- Switch between **Cannon.js, built-in XPBD (default) and built-in PBD**. All three share 65 presets and preserve pins and cuts.
+- The Cannon.js adapter limits corrections and rebound under extreme stretch to reduce sudden launches. Thanks to the Cannon.js authors for the MIT-licensed library (0.6.2).
 - Self-collision and sleeping were rebuilt — cloth no longer folds into itself and stays quiet once it settles.
 
 ## 🎨 Materials

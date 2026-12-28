@@ -1,29 +1,35 @@
-> **Important Notice**
-> The original source code of this project is released under a **Non-Commercial Source-Available License** (see [LICENSE](./LICENSE)).
-> Any commercial use of this project's original code is prohibited.
-> Redistribution, repackaging, public hosting or sharing of this project's original code (modified or unmodified) to third parties is also prohibited, even for non-commercial use.
->
-> The third-party components listed in this file (libraries, fonts, and assets) are **governed by their own original licenses** and are **not** subject to this project's restrictions. For example, three.js are themselves licensed for commercial use under their upstream licenses — that permission comes from their own terms, not from this project.
+# 开源项目与字体致谢 · Third-party notices
 
+感谢以下项目和字体作者。本站原创代码和文档仅供个人非商业学习，禁止再分发或公开托管，详见 [项目许可](./LICENSE)。第三方组件按各自的许可使用；这些许可不适用于本站原创代码。
 
-# Third-party Notices
-This license applies only to the original code written by the author,
-excluding third-party libraries in the vendor folder and font assets.
-Third-party libraries and font assets are governed by their respective licenses.
+The [project license](./LICENSE) limits original code and documentation to personal, non-commercial study and prohibits redistribution and public hosting. Third-party components retain their own licenses. Their terms do not extend to this project's original code.
 
+## Three.js
 
-This repository uses the following third-party works, which retain their original licenses:
+- 用途 / Use: WebGPU 渲染、材质和模型加载 / Rendering, materials and model loading.
+- [Upstream](https://github.com/mrdoob/three.js) · [MIT license and copyright notice](./vendor/three/LICENSE)
+- 本地目录 / Bundled directory: `vendor/three/`
 
-1. Three.js
-- Repository: https://github.com/mrdoob/three.js
-- License: MIT License
-- Located at: vendor/three
+## Cannon.js 0.6.2
 
-2. 包图小白体
-- Author: 字体视界 / 包图网
-- License: Free for commercial use (public welfare open font)
+- Copyright (c) 2015 cannon.js Authors
+- 用途 / Use: 选择 Cannon.js 时，由 `GSSolver` 求解布料约束。 / Solves cloth constraints when Cannon.js is selected.
+- [Upstream](https://github.com/schteppe/cannon.js) · [MIT license and copyright notice](./js/vendor/cannon-LICENSE.txt) · [Bundled library](./js/vendor/cannon-0.6.2.min.js)
+- [布料适配代码 / Cloth adapter](./js/cannon-cloth.js) 是本站原创代码，适用[项目许可](./LICENSE)。The adapter is project code, not part of the MIT-licensed distribution.
 
-3. 极影毁片圆
-- Author: 九阳飞羽 (ZeoSeven Fonts)
-- License: SIL Open Font License 1.1 (OFL-1.1)
-- Website: https://fonts.zeoseven.com/items/190/
+## Font Awesome Free 6.4.0
+
+- 用途 / Use: 界面图标，样式表通过 CDN 加载。 / Interface icons, with the stylesheet loaded from a CDN.
+- [Fonticons, Inc. · License terms](https://fontawesome.com/license/free): icons — CC BY 4.0; fonts — SIL OFL 1.1; code — MIT.
+
+## 包图小白体 · BaoTuXiaoBaiTi
+
+- 作者 / Author: 字体视界 / 包图网
+- 字体文件 / Font: `BaoTuXiaoBaiTi-2.subset.woff2`
+- 原作者标注为公益免费商用字体，具体使用和分发条件以权利人的授权为准。 / Listed as free for commercial use. The rights holder's terms govern use and redistribution.
+
+## 极影毁片和圆 · JiYingHuiPianHeYuan
+
+- 作者 / Author: 九阳飞羽 · [ZeoSeven Fonts](https://fonts.zeoseven.com/items/190/)
+- 字体文件 / Font: `jyhphy-2.woff2`
+- [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/)

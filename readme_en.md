@@ -4,7 +4,7 @@
 
 # HoshikageRin's Cloth Relax
 
-✨ A physics sandbox featuring cloth simulation using the XPBD algorithm ~~(Verlet + particles)~~ (rewritten on 11/26/12), implemented using three.js
+✨ Turn an image into interactive cloth with Three.js WebGPU. Choose Cannon.js, the built-in XPBD solver (default), or the built-in PBD solver.
 
 All calculations are done locally in the browser, images are not uploaded to any server.
 
@@ -34,11 +34,18 @@ Export settings are as follows:
 
 💡 Chrome / Edge recommended; higher mesh resolution increases performance overhead.
 
-📌 For personal learning and entertainment use only.
+## Comparing solvers
 
-## License
-This project is **source-available, NON-COMMERCIAL ONLY**.
-You are allowed to view, run, modify and fork for personal learning.
-Commercial use, monetization, selling or integration into commercial products is prohibited.
-See [LICENSE](./LICENSE) for details.
-> Note: Third-party dependencies (three.js, fonts) retain their original licenses independently.
+Select a fabric preset, then switch solvers under **Physics & Wind → Basic Physics → Physics solver**. All three use the same 65 presets. Switching preserves the cloth, pins and cuts, but drape and rebound can vary. The Cannon.js adapter limits sudden corrections during extreme pulls to reduce sudden launches on release.
+
+## Files
+
+- [Shared simulation and built-in solvers](./js/physics-lowspec.js): gravity, wind, collision handling, XPBD and PBD.
+- [Cannon.js adapter](./js/cannon-cloth.js): translates cloth constraints for the [bundled Cannon.js 0.6.2 library](./js/vendor/cannon-0.6.2.min.js).
+- [Fabric presets](./js/fabric-presets.js) and [surface textures](./js/surface-relief.js): physics, materials and 25 procedural noise patterns.
+
+## License and credits
+
+Original code and documentation are **source-available for personal, non-commercial study only**. You may inspect, run locally and modify them for that purpose. Commercial use, redistribution, public forks and public hosting are prohibited. See [LICENSE](./LICENSE).
+
+Thanks to Three.js, Cannon.js, Font Awesome, BaoTuXiaoBaiTi and JiYingHuiPianHeYuan. See [third-party notices](./NOTICE.md) for their separate licenses.

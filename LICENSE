@@ -20,6 +20,18 @@ demo websites, or distributing bundled archives.
 3. Removing or altering the copyright notice and this permission notice from
 copies or substantial portions of the Software.
 
+SCOPE AND THIRD-PARTY COMPONENTS
+The terms above apply only to this project's original work, including its
+cloth solver code, Cannon.js adapter and documentation. They do not apply
+to third-party libraries, fonts or icons. Each third-party component retains
+its own license. No third-party license grants rights to the project's
+original work.
+
+See NOTICE.md for attributions and license references, including:
+- Three.js: vendor/three/LICENSE (MIT)
+- Cannon.js 0.6.2: js/vendor/cannon-LICENSE.txt (MIT)
+- Font Awesome Free and the bundled typefaces: see NOTICE.md.
+
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE

@@ -1,7 +1,7 @@
-// 文件名：physics-lowspec.js
+import { CannonCloth } from './cannon-cloth.js';
 // ==============================================================
 // 🧵 通用布料求解器（ClothSolver）
-// XPBD is selected through params.xpbd. It uses accumulated multipliers per
+// XPBD is selected through params.engine. It uses accumulated multipliers per
 // substep, compliance / h², raw inverse masses, and unilateral bend/stretch
 // constraints. The comments below describe the preserved legacy PBD path.
 // Bending remains a second-neighbor distance approximation, not a dihedral model.
@@ -275,7 +275,6 @@ export class ClothSolver {
         this._decorVersion = -1;
         this._restDirty = false;
         this._collisionTick = 0;
-        this._multKey = -1;
 
         // 卡住自动解缠
         this._rescueLeft = 0;
@@ -323,6 +322,8 @@ export class ClothSolver {
     build() {
         const c = this.cloth;
         const P = c.particles;
+        this.cannon = null;
+        this._lastShear = this._lastX = this._lastY = NaN;
         const n = (this.n = P.length);
 
         this.px = new Float32Array(n);
@@ -501,9 +502,10 @@ export class ClothSolver {
         const sKind = this.sKind;
 
         // 各向异性倍率只在参数变了才重算（避免每帧 m 次读对象）
-        const mulKey = pl.shear * 1000 + pl.stiffX * 10000 + pl.stiffY * 100000;
-        if (mulKey !== this._multKey) {
-            this._multKey = mulKey;
+        if (pl.shear !== this._lastShear || pl.stiffX !== this._lastX || pl.stiffY !== this._lastY) {
+            this._lastShear = pl.shear;
+            this._lastX = pl.stiffX;
+            this._lastY = pl.stiffY;
             const shearK = pl.shear;
             const sxK = pl.stiffX;
             const syK = pl.stiffY;
@@ -980,7 +982,10 @@ export class ClothSolver {
 
         // ---------- 参数（每帧只读一次）----------
         const pl = host.getParams ? host.getParams(this.params) : this.params;
-        const xpbd = !!pl.xpbd;
+        const cannon = pl.engine === 'cannon';
+        const xpbd = pl.engine ? pl.engine === 'xpbd' : !!pl.xpbd;
+        const timed = cannon || xpbd;
+        if (cannon && !this.cannon) this.cannon = new CannonCloth(n);
 
         // ---------- 休眠判定 ----------
         if (this.asleep) {
@@ -1003,10 +1008,9 @@ export class ClothSolver {
 
         // ---------- 物件 → 数组 ----------
         this.sync();
-        // XPBD needs absolute inverse mass; legacy keeps the creation-time weights.
-        for (let i = 0; i < n; i++) {
-            this.iw[i] = xpbd ? 1 / Math.max(0.1, pl.mass) : this.cloth.particles[i].invMass;
-        }
+        // Live presets change mass without regenerating the mesh. Pins and
+        // grabs are applied separately in refreshWeights for all engines.
+        this.iw.fill(1 / Math.max(0.1, pl.mass));
         this.refreshSpringMeta(pl);
         this.refreshDecorGravity(host.getDecorations ? host.getDecorations() : EMPTY);
         const lockCount = this.refreshWeights(host.getLocks ? host.getLocks() : EMPTY);
@@ -1026,7 +1030,7 @@ export class ClothSolver {
         const subDt = (dt * simMult) / SUBSTEPS;
         const dt2 = subDt * subDt;
         // Verlet stores displacement; preserve velocity when the timestep changes.
-        if (xpbd && this._previousXPBD && this._previousSubDt > 0 && subDt !== this._previousSubDt) {
+        if (timed && this._previousTimed && this._previousSubDt > 0 && subDt !== this._previousSubDt) {
             const ratio = subDt / this._previousSubDt;
             for (let i=0;i<n;i++) {
                 this.ox[i]=this.px[i]-(this.px[i]-this.ox[i])*ratio;
@@ -1035,7 +1039,7 @@ export class ClothSolver {
             }
         }
         this._previousSubDt = subDt;
-        this._previousXPBD = xpbd;
+        this._previousTimed = timed;
 
         // 下面这些常量以前写在质点循环里（每个质点每子步 2~3 次 Math.pow + 除法），
         // 其余情况跟随「碰撞迭代数」滑块；网格只建一次，遍数决定响应次数。
@@ -1046,12 +1050,12 @@ export class ClothSolver {
         // 成一个"降落伞"：布片被割下来以后要以 0.6 单位/秒的速度飘 2 秒才落地，
         // 用户看到的就是"下落太慢"。改成 1/SUBSTEPS：每个物理步（100Hz）总共衰减
         // (1-damping)，既保留悬垂时的稳定感，自由下落的末速也回到 2~3 单位/秒。
-        const retention = Math.pow(r0, xpbd ? subDt * 100 : 1 / SUBSTEPS);
+        const retention = Math.pow(r0, timed ? subDt * 100 : 1 / SUBSTEPS);
         const gAccel = pl.gravity * 150;
         const windAccel = pl.wind * 105 * Math.pow(massRatio, -0.5);
 
-        const velRet = xpbd ? Math.pow(pl.velocityRetention, subDt * 300) : pl.velocityRetention;
-        const maxDelta = xpbd ? pl.maxVelocity * subDt * 300 : pl.maxVelocity;
+        const velRet = timed ? Math.pow(pl.velocityRetention, subDt * 300) : pl.velocityRetention;
+        const maxDelta = timed ? pl.maxVelocity * subDt * 300 : pl.maxVelocity;
 
         const gAng = pl.gravityAngle * Math.PI / 180;
         const gravGX = Math.sin(gAng);
@@ -1212,13 +1216,16 @@ export class ClothSolver {
 
             if (xpbd) {
                 this.sLambda.fill(0); this.sLimitLambda.fill(0); this.bLambda.fill(0);
-                this.updateXPBDPlasticity(pl, plasticCap, subDt);
             }
             // ===== 2. 弹簧约束迭代（残差足够小就提前收工）=====
             let pass = 0;
             let firstViol = -1;
             let maxViol = 0;
-            while (pass < iters) {
+            if (timed) this.updateXPBDPlasticity(pl, plasticCap, subDt);
+            if (cannon) {
+                maxViol = this.cannon.solve(this, pl, subDt, iters, lockCount ? dragLimit : FREE_STRETCH_CAP, kc);
+                pass = this.cannon.passes;
+            } else while (pass < iters) {
                 const reverse = (pass & 1) === 1;
                 // ⚠️ 顺序很关键：弯曲约束必须走在结构约束前面。
                 // 反过来的话（结构先、弯曲后），弯曲会把结构约束刚压下去的邻接距离
@@ -1242,8 +1249,8 @@ export class ClothSolver {
                 if (!xpbd && maxViol < convEps) break;                    // 已经解算干净
                 if (!xpbd && maxViol < firstViol * CONVERGE_REL) break;   // 收益递减（Blender 的 1% 相对残差）
             }
-            if (xpbd) this.dampXPBD(subDt, springDampV);
-            this.stats.algorithm = xpbd ? "XPBD" : "PBD";
+            if (timed) this.dampXPBD(subDt, springDampV);
+            this.stats.algorithm = cannon ? "Cannon.js" : xpbd ? "XPBD" : "PBD";
             frameViol = maxViol;
             totalPasses += pass;
             if (pass > maxIterUsed) maxIterUsed = pass;

@@ -244,18 +244,18 @@ function sampleDragResponse(sample, target, nowMs) {
 }
 
 function moveDraggedParticle(p, targetX, targetY, targetZ, response, elapsed = 1 / 60) {
-    const xpbdGrab = typeof toggleXPBDEl !== "undefined" && toggleXPBDEl && toggleXPBDEl.checked;
-    const timeScale = xpbdGrab ? Math.max(0.25, Math.min(7.2, elapsed * 60)) : 1;
-    const follow = xpbdGrab
+    const timedGrab = physicsEngineEl.value !== 'pbd';
+    const timeScale = timedGrab ? Math.max(0.25, Math.min(7.2, elapsed * 60)) : 1;
+    const follow = timedGrab
         ? 1 - Math.pow(1 - Math.min(1, dragStrength * response), timeScale)
         : dragStrength * response;
     let dx = (targetX - p.x) * follow;
     let dy = (targetY - p.y) * follow;
     let dz = (targetZ - p.z) * follow;
     const moveLen = Math.hypot(dx, dy, dz);
-    // Scale XPBD grab travel by elapsed time, so coalesced pointer events at
+    // Scale time-based grab travel by elapsed time, so coalesced pointer events at
     // low FPS do not reduce how far the hand can move the cloth per second.
-    const stepLimit = xpbdGrab
+    const stepLimit = timedGrab
         ? Math.max(0.025, (cloth.baseRestLength || 0.03) * 1.2)
         : Math.max(0.01, (cloth.baseRestLength || 0.03) * 0.55);
     const maxStep = stepLimit * response * timeScale;
@@ -6758,19 +6758,18 @@ const perfSolverEl = document.getElementById("perfSolver");
 const perfModeLabelEl = document.getElementById("perfModeLabel");
 const perfEngineEl = document.getElementById("perfEngine");
 const renderEngineSelectEl = document.getElementById("renderEngineSelect");
-const toggleXPBDEl = document.getElementById("toggleXPBD");
-if (toggleXPBDEl) {
-    toggleXPBDEl.onchange = () => {
-        if (cloth && cloth._solver) {
-            cloth._solver.sLambda.fill(0);
-            cloth._solver.sLimitLambda.fill(0);
-            cloth._solver.bLambda.fill(0);
-            cloth._solver._previousXPBD = false;
-            cloth._solver.wake();
-        }
-        updateSolverBadge();
-    };
-}
+const physicsEngineEl = document.getElementById('physicsEngine');
+if (!window.CANNON?.GSSolver) physicsEngineEl.querySelector('[value="cannon"]').disabled = true;
+physicsEngineEl.onchange = () => {
+    if (cloth && cloth._solver) {
+        cloth._solver.sLambda.fill(0);
+        cloth._solver.sLimitLambda.fill(0);
+        cloth._solver.bLambda.fill(0);
+        if (physicsEngineEl.value !== 'cannon') cloth._solver.cannon = null;
+        cloth._solver.wake();
+    }
+    updateSolverBadge();
+};
 const physicsHzEl = document.getElementById("physicsHz");
 const constraintIterationsEl = document.getElementById("constraintIterations");
 
@@ -6781,7 +6780,7 @@ const lowSpecLockBuf = [];
 const clothSolverHost = {
     // UI/ DOM
     getParams(out) {
-        out.xpbd = !!(toggleXPBDEl && toggleXPBDEl.checked);
+        out.engine = physicsEngineEl.value;
         out.simMult = parseFloat(simMultSlider.value) || 1;
         out.wind = windEnabled ? (parseFloat(windSlider.value) || 0) : 0;
         out.windDir = parseFloat(windDirSlider.value) || 0;
@@ -8449,7 +8448,7 @@ function runSelfCheck() {
 // ""?
 function updateSolverBadge() {
     const algorithmEl = document.getElementById("perfAlgorithm");
-    if (algorithmEl) algorithmEl.textContent = toggleXPBDEl && toggleXPBDEl.checked ? "XPBD" : "PBD";
+    if (algorithmEl) algorithmEl.textContent = physicsEngineEl.value === 'cannon' ? 'Cannon.js' : physicsEngineEl.value.toUpperCase();
     if (!perfSolverEl) return;
     const dict = window.I18N && window.I18N[window.currentLang];
     if (performance.now() < selfCheckUntil) {
