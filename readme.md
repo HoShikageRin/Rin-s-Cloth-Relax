@@ -43,9 +43,10 @@
 - [布料模拟与自写求解器](./js/physics-lowspec.js)：重力、风力、碰撞处理、XPBD 和 PBD。
 - [Cannon.js 适配器](./js/cannon-cloth.js)：将布料约束交给[本地 Cannon.js 0.6.2](./js/vendor/cannon-0.6.2.min.js) 求解。
 - [物理与材质预设](./js/fabric-presets.js)、[表面纹理](./js/surface-relief.js)：包括 25 种程序化噪波。
+- [切口三角剖分](./js/cut-rim.js)：用 [Poly2Tri.js 1.5.0](./js/vendor/poly2tri-1.5.0.min.js) 细化刀割和撕扯的边缘网格。
 
 ## 许可与致谢
 
 本项目原创代码和文档**仅供个人非商业学习**。可为此目的查看、在本地运行和修改。禁止商用、再分发、公开发布副本或公开托管，详见[项目许可](./LICENSE)。
 
-感谢 Three.js、Cannon.js、Font Awesome、包图小白体和极影毁片和圆。各组件的授权独立于本项目，详见[第三方致谢与许可](./NOTICE.md)。
+感谢 Three.js、Cannon.js、Poly2Tri.js、Font Awesome、包图小白体和极影毁片和圆。各组件的授权独立于本项目，详见[第三方致谢与许可](./NOTICE.md)。

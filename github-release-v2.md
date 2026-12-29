@@ -53,7 +53,7 @@ v2.0 — WebGPU 重制版
 
 ## 🖱 交互
 - 新增**悬浮工具条**：涂抹固定点和布料解算两个阶段各有自己的按钮（画笔 / 橡皮 / 笔刷大小 / 撤销 / 清空 / 四周全框 / 开始；暂停 / 抖一抖 / 复原 / 返回编辑）。涂抹或拖动时它会自动淡出，不挡手。
-- 撕扯和刀割的边缘重新调过，撕口更细腻，不再是一刀切的锯齿。
+- 撕扯和刀割的边缘用 **Poly2Tri.js** 做局部三角剖分，撕口更细腻，不再是一刀切的锯齿。
 - 泼水、动态模糊、厚度、描边、网格、阴影、三渲二等特效都可以单独开关并调强度。
 
 ## 🌏 多语言
@@ -93,7 +93,7 @@ This one is not a patch — the whole rendering and solving foundation was repla
 
 ## 🖱 Interaction
 - **Floating toolbar** with stage-aware buttons for pin-painting and simulation. It fades out while you paint or drag.
-- Finer tear and cut edges.
+- **Poly2Tri.js**-based local triangulation makes tear and cut edges finer.
 - Water splash, motion blur, thickness, outline, wireframe, shadows and toon shading all switchable and adjustable.
 
 ## 🌏 Localization

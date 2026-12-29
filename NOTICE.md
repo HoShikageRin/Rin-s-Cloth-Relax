@@ -17,6 +17,12 @@ The [project license](./LICENSE) limits original code and documentation to perso
 - [Upstream](https://github.com/schteppe/cannon.js) · [MIT license and copyright notice](./js/vendor/cannon-LICENSE.txt) · [Bundled library](./js/vendor/cannon-0.6.2.min.js)
 - [布料适配代码 / Cloth adapter](./js/cannon-cloth.js) 是本站原创代码，适用[项目许可](./LICENSE)。The adapter is project code, not part of the MIT-licensed distribution.
 
+## Poly2Tri.js 1.5.0
+
+- Copyright (c) 2009-2014, Poly2Tri Contributors
+- 用途 / Use: 对刀割和撕裂边缘的局部轮廓做三角剖分，不参与物理求解。 / Triangulates visual cut and tear contours, not physics constraints.
+- [Upstream](https://github.com/r3mi/poly2tri.js) · [BSD-3-Clause](./js/vendor/poly2tri-LICENSE.txt) · [Bundled library](./js/vendor/poly2tri-1.5.0.min.js)
+
 ## Font Awesome Free 6.4.0
 
 - 用途 / Use: 界面图标，样式表通过 CDN 加载。 / Interface icons, with the stylesheet loaded from a CDN.

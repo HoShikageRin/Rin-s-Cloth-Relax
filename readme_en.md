@@ -43,9 +43,10 @@ Select a fabric preset, then switch solvers under **Physics & Wind → Basic Phy
 - [Shared simulation and built-in solvers](./js/physics-lowspec.js): gravity, wind, collision handling, XPBD and PBD.
 - [Cannon.js adapter](./js/cannon-cloth.js): translates cloth constraints for the [bundled Cannon.js 0.6.2 library](./js/vendor/cannon-0.6.2.min.js).
 - [Fabric presets](./js/fabric-presets.js) and [surface textures](./js/surface-relief.js): physics, materials and 25 procedural noise patterns.
+- [Cut-edge triangulation](./js/cut-rim.js): uses [Poly2Tri.js 1.5.0](./js/vendor/poly2tri-1.5.0.min.js) to refine knife-cut and tear contours.
 
 ## License and credits
 
 Original code and documentation are **source-available for personal, non-commercial study only**. You may inspect, run locally and modify them for that purpose. Commercial use, redistribution, public forks and public hosting are prohibited. See [LICENSE](./LICENSE).
 
-Thanks to Three.js, Cannon.js, Font Awesome, BaoTuXiaoBaiTi and JiYingHuiPianHeYuan. See [third-party notices](./NOTICE.md) for their separate licenses.
+Thanks to Three.js, Cannon.js, Poly2Tri.js, Font Awesome, BaoTuXiaoBaiTi and JiYingHuiPianHeYuan. See [third-party notices](./NOTICE.md) for their separate licenses.

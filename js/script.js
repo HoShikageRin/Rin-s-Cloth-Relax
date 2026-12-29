@@ -1,4 +1,5 @@
 // script.js
+import { rebuildRim, updateRim } from './cut-rim.js';
 import { physicsPresets, materialPresets } from './fabric-presets.js';
 import { surfacePixels } from './surface-relief.js';
 import * as THREE from 'three/webgpu';
@@ -1163,6 +1164,7 @@ function saveHistory() {
         state.brokenSprings = cloth.springs.map((s, i) => s.broken ? i : -1).filter(i => i !== -1);
         state.brokenBendSprings = cloth.bendSprings.map((s, i) => s.broken ? i : -1).filter(i => i !== -1);
         state.cutFaces = Array.from(cloth.cutFaces);
+        state.frayedFaces = [...cloth.frayedFaces];
     }
     undoStack.push(state);
     redoStack = [];
@@ -1183,6 +1185,7 @@ function applyHistoryState(state) {
 
         if (state.cutFaces) {
             cloth.cutFaces = new Uint8Array(state.cutFaces);
+            cloth.frayedFaces = new Set(state.frayedFaces);
             const idxArr = cloth.mesh.geometry.index.array;
             const tIdxArr = cloth.thicknessGeometry.index.array;
             for (let i = 0; i < cloth.cutFaces.length; i++) {
@@ -1204,6 +1207,7 @@ function applyHistoryState(state) {
             }
             cloth.mesh.geometry.index.needsUpdate = true;
             cloth.thicknessGeometry.index.needsUpdate = true;
+            rebuildRim(cloth, !thicknessEnabled);
         }
 
         if (tearCtx) {
@@ -1230,6 +1234,8 @@ undoBtn.onclick = () => {
     if (cloth) {
         currentState.brokenSprings = cloth.springs.map((s, i) => s.broken ? i : -1).filter(i => i !== -1);
         currentState.cutFaces = Array.from(cloth.cutFaces);
+        currentState.frayedFaces = [...cloth.frayedFaces];
+        currentState.brokenBendSprings = cloth.bendSprings.flatMap((s,i) => s.broken ? [i] : []);
     }
     redoStack.push(currentState);
 
@@ -1246,6 +1252,8 @@ redoBtn.onclick = () => {
     if (cloth) {
         currentState.brokenSprings = cloth.springs.map((s, i) => s.broken ? i : -1).filter(i => i !== -1);
         currentState.cutFaces = Array.from(cloth.cutFaces);
+        currentState.frayedFaces = [...cloth.frayedFaces];
+        currentState.brokenBendSprings = cloth.bendSprings.flatMap((s,i) => s.broken ? [i] : []);
     }
     undoStack.push(currentState);
 
@@ -1255,6 +1263,9 @@ redoBtn.onclick = () => {
 
 restoreBtn.onclick = () => {
     if (!cloth) return;
+    if (!cloth.cutFaces.some(Boolean) && !cloth.springs.some(s=>s.broken)) return;
+    saveHistory();
+    cloth.bendSprings.forEach(s=>s.broken=false);
     let changed = false;
     cloth.springs.forEach(s => {
         if (s.broken) {
@@ -1264,6 +1275,8 @@ restoreBtn.onclick = () => {
     });
     if (cloth.cutFaces.some(v => v === 1)) {
         cloth.cutFaces.fill(0);
+        cloth.frayedFaces.clear();
+        rebuildRim(cloth, !thicknessEnabled);
         const idxArr = cloth.mesh.geometry.index.array;
         for (let i = 0; i < cloth.originalIndexList.length; i++) {
             idxArr[i] = cloth.originalIndexList[i];
@@ -1279,7 +1292,7 @@ restoreBtn.onclick = () => {
         changed = true;
     }
     if (changed) {
-        saveHistory();
+        cloth.wake();
         if (tearCtx) {
             tearCtx.fillStyle = '#ffffff';
             tearCtx.fillRect(0, 0, tearCanvas.width, tearCanvas.height);
@@ -3217,6 +3230,10 @@ function updateOutlineMesh() {
 }
 
 function updateThicknessMesh() {
+    // The extruded back uses fixed particle IDs; keep both layers aligned.
+    if (cloth && cloth.cutFaces.some(Boolean) && !!cloth.rim === thicknessEnabled) {
+        rebuildRim(cloth, !thicknessEnabled);
+    }
     if (!clothMesh || !cloth || !thicknessEnabled) {
         if (thicknessMesh) {
             detachFromScene(thicknessMesh);
@@ -3613,6 +3630,7 @@ function switchClothMaterial() {
 
     mat.needsUpdate = true;
     clothMesh.material = mat;
+    if (cloth?.rim) cloth.rim.mesh.material = mat;
     installBackShade(mat);          //  ?
     applyDoubleSide(mat);           //  
     updateClothDepthPolicy(mat);    //   / 
@@ -4705,6 +4723,7 @@ function tryStartDrag(e) {
 
     if (draggedParticles.length > 0) {
         // ?"?
+        if (dragMode === 'tear') saveHistory();
         computeDragReach(draggedParticles[0].index);
         dragPlane.setFromNormalAndCoplanarPoint(getDragPlaneNormal(new THREE.Vector3()), hitPoint);
         markDragStart(e);
@@ -4869,6 +4888,7 @@ function severFaceAndEdges(f, fray) {
     const c = cloth.originalIndexList[f * 3 + 2];
 
     cloth.cutFaces[f] = 1;
+    if (fray) cloth.frayedFaces.add(f);
     const idxArr = cloth.mesh.geometry.index.array;
     const tIdxArr = cloth.thicknessGeometry.index.array;
     idxArr[f * 3] = 0; idxArr[f * 3 + 1] = 0; idxArr[f * 3 + 2] = 0;
@@ -5091,8 +5111,7 @@ function pruneBridgedFaces() {
     let cutFaces = 0;
     for (let f = 0; f < cloth.cutFaces.length; f++) {
         if (cloth.cutFaces[f]) continue;
-        const ia = idxArr[f * 3], ib = idxArr[f * 3 + 1], ic = idxArr[f * 3 + 2];
-        if (ia === 0 && ib === 0 && ic === 0) continue;
+        // Rim triangles use a separate draw mesh; connectivity uses the original IDs.
         const a = find(list[f * 3]), b = find(list[f * 3 + 1]), c = find(list[f * 3 + 2]);
         if (a === b && b === c) continue;
         cloth.cutFaces[f] = 1;
@@ -5509,6 +5528,7 @@ function tearAtParticles() {
         // pruneLooseThreads 只砍弹簧不动索引，所以这里再补一刀：
         // 逐格检查三角的三个顶点是否还在同一连通分量里，不在就直接删掉这个三角。
         pruneBridgedFaces();
+        rebuildRim(cloth, !thicknessEnabled);
 
         //  
         if (window.ClothSFX) {
@@ -6002,7 +6022,7 @@ function cutCloth(e) {
     // ?1.8 
     // ?
     // ?
-    const hits = raycaster.intersectObject(clothMesh, false);
+    const hits = raycaster.intersectObject(clothMesh, true);
     let hitLocal = null;
     if (hits.length > 0) {
         hitLocal = hits[0].point.clone();
@@ -6163,6 +6183,7 @@ function cutCloth(e) {
     // 刀割同样会留下跨块三角：只砍弹簧不动索引时，那半格三角会被拉成长条，
     // 屏幕上就是"看着已经割断、实际还连着"的那根丝。这里把跨块三角一并删掉。
     pruneBridgedFaces();
+    rebuildRim(cloth, !thicknessEnabled);
 
     // ?
     // N  N ?
@@ -6204,6 +6225,7 @@ function onPointerDown(e) {
         if (dragMode === "knife") {
             //  ?
             if (window.ClothSFX) { window.ClothSFX.unlock(); window.ClothSFX.cutStart(); }
+            saveHistory();
             isCutting = true;
             lastKnifePoint = null;   // 
             cutCloth(e); return;
@@ -6318,7 +6340,6 @@ function onPointerUp() {
             lastKnifePoint = null;
             //  ?
             if (window.ClothSFX) window.ClothSFX.cutEnd();
-            saveHistory();
             if (draggedParticles.length > 0) endDrag();   // ?
             return;
         }
@@ -7109,6 +7130,7 @@ for (let j = 0; j <= resY; j++) {
         }
         this.originalIndexList = [...indexList];
         this.cutFaces = new Uint8Array(indexList.length / 3);
+        this.frayedFaces = new Set();
 
         //   1~2 ?
         //  ( * ? )?
@@ -7250,6 +7272,16 @@ addBendSpring(i, j) {
     });
 }
 
+    computeSurfaceNormals() {
+        // Include the intact source triangles while averaging shared normals.
+        const index = this.geometry.index.array;
+        if (this.rim) for (const f of this.rim.faces) {
+            for (let k=3*f; k<3*f+3; k++) index[k] = this.originalIndexList[k];
+        }
+        this.geometry.computeVertexNormals();
+        if (this.rim) for (const f of this.rim.faces) index.fill(0, 3*f, 3*f+3);
+    }
+
     updateGeo() {
         const arr = this.geometry.attributes.position.array;
         const prev = this.geometry.attributes.prevPosition.array;
@@ -7269,17 +7301,18 @@ addBendSpring(i, j) {
             if (this._forceNormals || interval === 1 || this._normalTick >= interval) {
                 this._normalTick = 0;
                 this._forceNormals = false;
-                this.geometry.computeVertexNormals();
+                this.computeSurfaceNormals();
                 const nArr = this.geometry.attributes.normal.array;
                 if (!this.normals) this.normals = new Float32Array(this.particles.length * 3);
                 this.normals.set(nArr);
             }
         }
 
+        updateRim(this);
         if (thicknessEnabled && this.thicknessGeometry) {
             // ?
             if (!this.normals) {
-                this.geometry.computeVertexNormals();
+                this.computeSurfaceNormals();
                 this.normals = new Float32Array(this.geometry.attributes.normal.array);
             }
             const normals = this.normals;
@@ -8820,7 +8853,7 @@ window.__dbg = () => ({
             } catch (e) { /*  */ }
         }
         return { lastBroken: lastCutStats.broken, lastFaces: lastCutStats.faces, lastBend: lastCutStats.bend,
-                 totalFaces: total, totalBroken: brokenSprings,
+                 totalFaces: total, totalBroken: brokenSprings, rimTriangles: (cloth.rim?.vertices.length || 0) / 3,
                  maskBlack, maskWidth, maskHeight, gridRes: cloth.resX ? [cloth.resX, cloth.resY] : null,
                  faceCount: cloth.cutFaces.length, debrisCount: debrisList.length,
                  thicknessOn: thicknessEnabled, decorationCount: decorations.length };
