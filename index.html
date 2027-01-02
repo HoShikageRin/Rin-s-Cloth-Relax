@@ -16,12 +16,6 @@
 </head>
 <body>
 
-<div id="orientation-warning">
-  <i class="fa-solid fa-mobile-screen-button"></i>
-  <h2 data-i18n="orientation_title">请旋转屏幕</h2>
-  <p data-i18n="orientation_desc">为了获得更好的解压体验<br>请将手机横屏使用</p>
-</div>
-
 <div class="wrap">
   
   <div class="canvasWrap">
@@ -135,13 +129,16 @@
     </div>
 
     <div class="canvas-info">
-      <div class="credits" data-i18n="canvas_credits">开源及字体致谢：Three.js | Cannon.js | Poly2Tri | Font Awesome | 包图小白体 | 极影毁片和圆</div>
-      <div class="disclaimer" data-i18n="sign_text">
-        上传的图片只会在浏览器内处理<br>
-        请勿使用侵犯第三方权利的图片或素材<br>
-        在法律允许的范围内，开发者不对使用本应用造成的损失承担责任
+      <button id="creditsToggle" class="credits-toggle" type="button" aria-controls="canvasInfoText" aria-expanded="false" data-i18n="credits_toggle">致谢与说明</button>
+      <div id="canvasInfoText" class="canvas-info-text">
+        <div class="credits" data-i18n="canvas_credits">开源及字体致谢：Three.js | Cannon.js | Poly2Tri | WebAssembly | AssemblyScript | Font Awesome | 包图小白体 | 极影毁片和圆</div>
+        <div class="disclaimer" data-i18n="sign_text">
+          上传的图片只会在浏览器内处理<br>
+          请勿使用侵犯第三方权利的图片或素材<br>
+          在法律允许的范围内，开发者不对使用本应用造成的损失承担责任
+        </div>
+        <div class="copyright">© 2026 星糖凛HoshikageRin</div>
       </div>
-      <div class="copyright">© 2026 星糖凛HoshikageRin</div>
     </div>
   </div>
 
@@ -191,6 +188,10 @@
           <div class="toggle-item">
             <span class="toggle-label" data-tip="low_spec_hint"><i class="fa-solid fa-bolt" style="color:#E39AAE; margin-right:6px;"></i><span data-i18n="low_spec_enable">低配模式 (省电/流畅)</span></span>
             <label class="toggle-switch"><input type="checkbox" id="toggleLowSpec"><span class="slider"></span></label>
+          </div>
+          <div class="toggle-item" style="margin-top: 8px;">
+            <span class="toggle-label" data-tip="wasm_hint"><i class="fa-solid fa-microchip" style="color:#E39AAE; margin-right:6px;"></i><span id="wasmToggleLabel" data-i18n="wasm_enable">WebAssembly 物理加速</span></span>
+            <label class="toggle-switch"><input type="checkbox" id="toggleWasm" aria-labelledby="wasmToggleLabel" checked><span class="slider"></span></label>
           </div>
         </div>
 
@@ -934,7 +935,7 @@
         <div class="toggle-group" style="margin-bottom: 10px; padding: 8px 12px;">
           <div class="toggle-item">
             <span class="toggle-label"><span data-i18n="fx_light">开启光影</span></span>
-            <label class="toggle-switch"><input type="checkbox" id="toggleLight"><span class="slider"></span></label>
+            <label class="toggle-switch"><input type="checkbox" id="toggleLight" checked><span class="slider"></span></label>
           </div>
         </div>
         <div class="ctrl">

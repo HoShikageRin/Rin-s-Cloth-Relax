@@ -38,6 +38,8 @@ Export settings are as follows:
 
 Select a fabric preset, then switch solvers under **Physics & Wind → Basic Physics → Physics solver**. All three use the same 65 presets. Switching preserves the cloth, pins and cuts, but drape and rebound can vary. The Cannon.js adapter limits sudden corrections during extreme pulls to reduce sudden launches on release.
 
+XPBD and PBD use WebAssembly for cloth constraints by default. Use **Basic Operations → WebAssembly Physics Acceleration** to switch back to JavaScript at any time. The page also falls back automatically if the module cannot load. Cannon.js is unaffected.
+
 ## Files
 
 - [Shared simulation and built-in solvers](./js/physics-lowspec.js): gravity, wind, collision handling, XPBD and PBD.
@@ -49,4 +51,4 @@ Select a fabric preset, then switch solvers under **Physics & Wind → Basic Phy
 
 Original code and documentation are **source-available for personal, non-commercial study only**. You may inspect, run locally and modify them for that purpose. Commercial use, redistribution, public forks and public hosting are prohibited. See [LICENSE](./LICENSE).
 
-Thanks to Three.js, Cannon.js, Poly2Tri.js, Font Awesome, BaoTuXiaoBaiTi and JiYingHuiPianHeYuan. See [third-party notices](./NOTICE.md) for their separate licenses.
+Thanks to Three.js, Cannon.js, Poly2Tri.js, WebAssembly, AssemblyScript, Font Awesome, BaoTuXiaoBaiTi and JiYingHuiPianHeYuan. See [third-party notices](./NOTICE.md) for their separate licenses.

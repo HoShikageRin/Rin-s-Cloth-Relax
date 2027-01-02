@@ -23,6 +23,12 @@ The [project license](./LICENSE) limits original code and documentation to perso
 - 用途 / Use: 对刀割和撕裂边缘的局部轮廓做三角剖分，不参与物理求解。 / Triangulates visual cut and tear contours, not physics constraints.
 - [Upstream](https://github.com/r3mi/poly2tri.js) · [BSD-3-Clause](./js/vendor/poly2tri-LICENSE.txt) · [Bundled library](./js/vendor/poly2tri-1.5.0.min.js)
 
+## WebAssembly / AssemblyScript
+
+- 用途 / Use: WebAssembly 在浏览器中运行布料约束内核。模块由 [AssemblyScript 0.28.21](https://github.com/AssemblyScript/assemblyscript/tree/v0.28.21) 编译，使用其最小运行时（`stub`）。 / WebAssembly runs the cloth constraint kernels in the browser. The module is built with AssemblyScript 0.28.21 and its minimal `stub` runtime.
+- [WebAssembly](https://webassembly.org/) · [AssemblyScript Apache-2.0 license](./js/wasm/AssemblyScript-LICENSE.txt)
+- [原创内核源码 / Project kernel source](./js/wasm/cloth-solver.ts) · [构建说明 / Build notes](./js/wasm/README.md)
+
 ## Font Awesome Free 6.4.0
 
 - 用途 / Use: 界面图标，样式表通过 CDN 加载。 / Interface icons, with the stylesheet loaded from a CDN.

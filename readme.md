@@ -38,6 +38,8 @@
 
 先选一种物理预设，再到 **物理与风力 → 物理基础 → 物理求解器** 切换。三种求解器共用 65 套预设。切换时保留当前布料、固定点和剪切结果，垂坠和回弹表现会有差别。大幅拉扯时，Cannon.js 适配器会限制单次回正距离和回弹速度，减少松手时布料突然弹飞的情况。
 
+XPBD 和 PBD 默认用 WebAssembly 计算布料约束。可以在 **基础操作 → WebAssembly 物理加速** 随时切回 JavaScript；如果浏览器无法加载模块，也会自动切回。这个开关不影响 Cannon.js。
+
 ## 主要文件
 
 - [布料模拟与自写求解器](./js/physics-lowspec.js)：重力、风力、碰撞处理、XPBD 和 PBD。
@@ -49,4 +51,4 @@
 
 本项目原创代码和文档**仅供个人非商业学习**。可为此目的查看、在本地运行和修改。禁止商用、再分发、公开发布副本或公开托管，详见[项目许可](./LICENSE)。
 
-感谢 Three.js、Cannon.js、Poly2Tri.js、Font Awesome、包图小白体和极影毁片和圆。各组件的授权独立于本项目，详见[第三方致谢与许可](./NOTICE.md)。
+感谢 Three.js、Cannon.js、Poly2Tri.js、WebAssembly、AssemblyScript、Font Awesome、包图小白体和极影毁片和圆。各组件的授权独立于本项目，详见[第三方致谢与许可](./NOTICE.md)。

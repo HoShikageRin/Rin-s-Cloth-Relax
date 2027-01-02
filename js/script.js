@@ -17,6 +17,7 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 //  physics-lowspec.js?
 import { ClothSolver, LOW_SPEC, SOLVER_PROFILES, SHAKE } from './physics-lowspec.js';
+import { initWasmCloth } from './wasm-cloth.js';
 
 const selDecorColor = document.getElementById("selDecorColor");
 const previewCanvas = document.getElementById("previewCanvas");
@@ -2604,10 +2605,7 @@ toggleShadow.onchange = () => {
     if (clothMesh) clothMesh.castShadow = shadowEnabled;
     if (thicknessMesh) thicknessMesh.castShadow = shadowEnabled;
     if (outlineMesh) outlineMesh.castShadow = shadowEnabled;
-    //  
-    if (groundMesh) groundMesh.visible = shadowEnabled;
-    if (groundShadowMesh) groundShadowMesh.visible = shadowEnabled;
-    if (backWallMesh) backWallMesh.visible = shadowEnabled;
+    updateGroundDisplay();
 };
 
 thicknessColorInput.oninput = () => {
@@ -3841,10 +3839,13 @@ function updateGroundDisplay() {
         groundMesh.visible = groundVisible;
         groundMesh.position.y = y;
     }
+    // Shadow-only surfaces must stay hidden without an active light.
+    const showSceneShadows = groundVisible && lightEnabled && shadowEnabled;
     if (groundShadowMesh) {
-        groundShadowMesh.visible = groundVisible && !!shadowEnabled;
+        groundShadowMesh.visible = showSceneShadows;
         groundShadowMesh.position.y = y + 0.01;
     }
+    if (backWallMesh) backWallMesh.visible = showSceneShadows;
 }
 
 function updatePinDots() {
@@ -6773,6 +6774,28 @@ const LOW_SPEC_KEY = "rin_cloth_low_spec";
 let lowSpecMode = false;
 
 const toggleLowSpecEl = document.getElementById("toggleLowSpec");
+const toggleWasmEl = document.getElementById("toggleWasm");
+let wasmEnabled = toggleWasmEl ? toggleWasmEl.checked : true;
+if (toggleWasmEl) {
+    if (typeof WebAssembly === "undefined") {
+        toggleWasmEl.checked = false;
+        toggleWasmEl.disabled = true;
+        wasmEnabled = false;
+    } else {
+        toggleWasmEl.onchange = () => {
+            wasmEnabled = toggleWasmEl.checked;
+            if (cloth?._solver) cloth._solver.wake();
+        };
+        initWasmCloth().then((accel) => {
+            if (!accel) {
+                toggleWasmEl.checked = false;
+                toggleWasmEl.disabled = true;
+                wasmEnabled = false;
+                if (cloth?._solver) cloth._solver.wake();
+            }
+        });
+    }
+}
 const lowSpecBadgeEl = document.getElementById("lowSpecBadge");
 const lowSpecFpsEl = document.getElementById("lowSpecFps");
 const perfSolverEl = document.getElementById("perfSolver");
@@ -6838,6 +6861,7 @@ const clothSolverHost = {
         out.collisionLight = !!(collisionQualitySelect && collisionQualitySelect.value === "light");
         out.sleepGuard = !!(toggleSleepGuard && toggleSleepGuard.checked);
         out.autoRescue = !!(toggleAutoRescue && toggleAutoRescue.checked);
+        out.wasm = wasmEnabled;
         return out;
     },
     // 
@@ -6857,6 +6881,14 @@ const clothSolverHost = {
             }
         }
         return lowSpecLockBuf;
+    },
+    getFoldGrabs() {
+        const groups = [];
+        if (dragHasMoved && draggedParticles.length) groups.push(draggedParticles);
+        for (const data of multiTouchMap.values()) {
+            if (data.moved && data.dragged.length) groups.push(data.dragged);
+        }
+        return groups;
     },
     hasLocks() {
         if (dragHasMoved && draggedParticles.length > 0) return true;
@@ -7286,19 +7318,20 @@ addBendSpring(i, j) {
         const arr = this.geometry.attributes.position.array;
         const prev = this.geometry.attributes.prevPosition.array;
         prev.set(arr);
+        const pinching = this._solver && (this._solver.lockSet.size || this._solver.foldRelease > 0);
         for (let i = 0; i < this.particles.length; i++) {
-            const p = this.particles[i];
-            arr[i * 3] = p.x; arr[i * 3 + 1] = p.y; arr[i * 3 + 2] = p.z;
+            const p = this.particles[i], j = 3*i;
+            arr[j] = p.x; arr[j+1] = p.y; arr[j+2] = p.z;
         }
         this.geometry.attributes.position.needsUpdate = true;
         this.geometry.attributes.prevPosition.needsUpdate = true;
 
         //  ?
-        const needNormals = !lowSpecMode || this._forceNormals || clothNeedsNormals();
+        const needNormals = pinching || !lowSpecMode || this._forceNormals || clothNeedsNormals();
         if (needNormals) {
             this._normalTick = (this._normalTick || 0) + 1;
             const interval = lowSpecMode ? 2 : 1;
-            if (this._forceNormals || interval === 1 || this._normalTick >= interval) {
+            if (pinching || this._forceNormals || interval === 1 || this._normalTick >= interval) {
                 this._normalTick = 0;
                 this._forceNormals = false;
                 this.computeSurfaceNormals();
@@ -7320,12 +7353,11 @@ addBendSpring(i, j) {
             const tArr = this.thicknessGeometry.attributes.position.array;
             const nParticles = this.particles.length;
             for (let i = 0; i < nParticles; i++) {
-                const p = this.particles[i];
-                const nx = normals[i*3], ny = normals[i*3+1], nz = normals[i*3+2];
-                tArr[i*3] = p.x; tArr[i*3+1] = p.y; tArr[i*3+2] = p.z;
-                tArr[(i+nParticles)*3] = p.x - nx * thick;
-                tArr[(i+nParticles)*3+1] = p.y - ny * thick;
-                tArr[(i+nParticles)*3+2] = p.z - nz * thick;
+                const j = i*3, back = (i+nParticles)*3;
+                tArr[j] = arr[j]; tArr[j+1] = arr[j+1]; tArr[j+2] = arr[j+2];
+                tArr[back] = arr[j] - normals[j] * thick;
+                tArr[back+1] = arr[j+1] - normals[j+1] * thick;
+                tArr[back+2] = arr[j+2] - normals[j+2] * thick;
             }
             this.thicknessGeometry.attributes.position.needsUpdate = true;
             this.thicknessGeometry.computeVertexNormals();
@@ -7772,7 +7804,9 @@ document.getElementById("resetBtn").onclick = () => {
     if (groundMesh) groundMesh.visible = false;
     if (groundShadowMesh) groundShadowMesh.visible = false;
     if (backWallMesh) backWallMesh.visible = false;
-    toggleTex.checked = false; toggleLight.checked = false; toggleShadow.checked = false;
+    toggleTex.checked = false; toggleShadow.checked = false;
+    toggleLight.checked = toggleLight.defaultChecked;
+    toggleLight.dispatchEvent(new Event('change'));
     toggleCollision.checked = false; toggleOutline.checked = false; toggleGrid.checked = false; toggleThickness.checked = false;
     toggleBlur.checked = false; blurEnabled = false; blurCtrl.style.display = "none";
     thicknessCtrl.style.display = "none"; thicknessTexCtrl.style.display = "none"; thicknessColorCtrl.style.display = "none";
@@ -8373,6 +8407,7 @@ toggleLight.onchange = () => {
         if (ambientLight) ambientLight.visible = false;
         if (dirLight) dirLight.visible = false;
     }
+    updateGroundDisplay();
     if (clothMesh) switchClothMaterial();
     if (thicknessEnabled) updateThicknessMesh();
 };
@@ -8875,6 +8910,8 @@ physicsPresetSelect.value = "cotton";
 
 //  
 setLowSpecMode(loadLowSpecSetting(), { silent: true });
+toggleLight.checked = toggleLight.defaultChecked;
+toggleLight.dispatchEvent(new Event('change'));
 redrawPreview();
 //   ?
 updateEmptyGuide();
@@ -9047,6 +9084,25 @@ if (waterNormalIntensityValueEl) waterNormalIntensityValueEl.textContent = parse
     if (uiEl) uiEl.addEventListener('scroll', hideTooltip);
     window.addEventListener('resize', hideTooltip);
 })();
+
+const creditsToggle = document.getElementById("creditsToggle");
+if (creditsToggle) {
+    const creditsCard = creditsToggle.closest(".canvas-info");
+    const closeCredits = () => creditsToggle.setAttribute("aria-expanded", "false");
+    creditsToggle.addEventListener("click", () => {
+        creditsToggle.setAttribute("aria-expanded", String(creditsToggle.getAttribute("aria-expanded") !== "true"));
+    });
+    document.addEventListener("pointerdown", e => {
+        if (!creditsCard.contains(e.target)) closeCredits();
+    });
+    document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && creditsToggle.getAttribute("aria-expanded") === "true") {
+            closeCredits();
+            creditsToggle.focus();
+        }
+    });
+    window.matchMedia("(max-width: 1024px)").addEventListener("change", closeCredits);
+}
 
 const mobileUiToggle = document.getElementById("mobileUiToggle");
 const mobileUiClose = document.getElementById("mobileUiClose");

@@ -45,39 +45,6 @@ html, body {
   background: var(--bg);
 }
 
-/* ================== 手机旋转提示 ================== */
-#orientation-warning {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 999999;
-  background: var(--bg);
-  color: var(--text-main);
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-#orientation-warning i {
-  font-size: 64px;
-  margin-bottom: 20px;
-  color: var(--primary);
-  animation: rotatePhone 2s ease-in-out infinite;
-}
-#orientation-warning h2 {
-  font-family: 'MyTitleFont', sans-serif;
-  margin-bottom: 10px;
-  color: var(--primary);
-}
-@keyframes rotatePhone {
-  0%, 25% { transform: rotate(0deg); }
-  50%, 75% { transform: rotate(-90deg); }
-  100% { transform: rotate(0deg); }
-}
-@media (max-width: 1024px) and (orientation: portrait) {
-  #orientation-warning { display: flex; }
-}
-
 /* ================== 布局基础 ================== */
 .wrap {
   display: flex;
@@ -842,6 +809,7 @@ input[type="range"]::-webkit-slider-thumb:active {
   max-width: 260px;
   transition: opacity 0.3s;
 }
+.credits-toggle { display: none; }
 .canvas-info .credits {
   color: var(--primary);
   font-weight: bold;
@@ -946,33 +914,44 @@ input[type="range"]::-webkit-slider-thumb:active {
   input[type="range"]::-webkit-slider-runnable-track { height: 8px; }
   input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -8px; }
 
-  .canvas-info {
-    bottom: 10px;
-    left: 10px;
-    right: 10px;
+  .canvas-info,
+  body.stage-bar-on .canvas-info {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: max(8px, env(safe-area-inset-left));
     padding: 0;
-    background: transparent;
+    background: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     box-shadow: none;
     border: none;
-    display: flex;
-    flex-direction: column;
-    font-size: 10px;
   }
-  .canvas-info .credits,
-  .canvas-info .disclaimer {
+  .credits-toggle {
     display: block;
-    text-align: left;
-    text-shadow: 0 1px 2px rgba(255,255,255,0.9), 0 1px 4px rgba(255,255,255,1);
+    pointer-events: auto;
+    width: auto;
+    min-height: 36px;
+    margin: 0;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.92);
   }
-  .canvas-info .copyright {
-    display: block;
-    align-self: flex-end;
-    text-align: right;
-    text-shadow: 0 1px 2px rgba(255,255,255,0.9), 0 1px 4px rgba(255,255,255,1);
-    margin-top: 4px;
+  .canvas-info-text {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 0;
+    width: min(250px, calc(100vw - 32px));
+    max-height: min(180px, 45dvh);
+    overflow: auto;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.96);
+    pointer-events: auto;
+    touch-action: pan-y;
   }
+  .credits-toggle[aria-expanded="true"] + .canvas-info-text { display: block; }
 }
 /* 统一美化 color 类型的输入框 */
 input[type="color"] {
@@ -1891,7 +1870,7 @@ input[type="color"]::-moz-color-swatch {
     }
 }
 @media (max-width: 1024px) {
-    body.stage-bar-on .canvas-info { bottom: 140px; }
+    body.stage-bar-on .canvas-info { bottom: 140px; background: none; }
 }
 @media (max-width: 760px) {
     body.stage-bar-on .canvas-info { bottom: 130px; }

@@ -1,4 +1,9 @@
 import { CannonCloth } from './cannon-cloth.js';
+import { initWasmCloth, getWasmCloth } from './wasm-cloth.js';
+
+// Kick off the local WASM fetch once. The solver stays on the JS path until
+// the module is ready, so a missing/blocked .wasm never breaks the cloth.
+initWasmCloth();
 // ==============================================================
 // 🧵 通用布料求解器（ClothSolver）
 // XPBD is selected through params.engine. It uses accumulated multipliers per
@@ -218,6 +223,7 @@ const MAX_CORRECTION_BEND = 0.1;
 const SPRING_H = 0;
 const SPRING_V = 1;
 const SPRING_SHEAR = 2;
+const FOLD_RELEASE_SECONDS = 0.12;
 
 /** 宿主没传字段时的兜底值 */
 const DEFAULT_PARAMS = {
@@ -323,6 +329,7 @@ export class ClothSolver {
         const c = this.cloth;
         const P = c.particles;
         this.cannon = null;
+        this._wasm = null;
         this._lastShear = this._lastX = this._lastY = NaN;
         const n = (this.n = P.length);
 
@@ -394,6 +401,52 @@ export class ClothSolver {
             this.bRest[k] = s.restLength;
         }
 
+        // Map each two-cell bend span to its two intact one-cell edges.
+        // A fold must never bridge a cut, even if its bend spring survived.
+        const structuralEdges = new Map();
+        for (let k = 0; k < m; k++) {
+            if (this.sKind[k] === SPRING_SHEAR) continue;
+            const a = this.si[k], b = this.sj[k];
+            structuralEdges.set(Math.min(a, b) * n + Math.max(a, b), k);
+        }
+        this.foldEdges = new Int32Array(bm * 4).fill(-1);
+        const stride = c.resX + 1;
+        if (Number.isInteger(stride) && stride > 1) {
+            for (let k = 0; k < bm; k++) {
+                const a = Math.min(this.bi[k], this.bj[k]);
+                const b = Math.max(this.bi[k], this.bj[k]);
+                if (b - a !== 2 && b - a !== stride * 2) continue;
+                const mid = (a + b) / 2;
+                const offset = k * 4;
+                this.foldEdges[offset] = structuralEdges.get(a * n + mid) ?? -1;
+                this.foldEdges[offset + 1] = structuralEdges.get(mid * n + b) ?? -1;
+                const across = b - a === 2 ? stride : 1;
+                if (across === 1 ? mid % stride > 0 : mid >= stride) {
+                    this.foldEdges[offset + 2] = structuralEdges.get((mid - across) * n + mid) ?? -1;
+                }
+                if (across === 1 ? mid % stride < stride - 1 : mid + stride < n) {
+                    this.foldEdges[offset + 3] = structuralEdges.get(mid * n + mid + across) ?? -1;
+                }
+            }
+        }
+        this.foldProfile = new Float32Array(n);
+        this.foldSupport = new Uint8Array(n);
+        this.gripStrain = new Float32Array(n);
+        this.gripPlane = new Float32Array(n);
+        this.grabTargets = new Float32Array(3*n);
+        this.releaseTime = new Float64Array(n);
+        this.releasing = new Set();
+        this.releaseOrigin = new Float32Array(3*n);
+        this.foldRelease = 0;
+        this.foldAcross = new Float32Array(n);
+        this.foldGrabs = new Map();
+        this.foldWeight = new Float32Array(n);
+        this.foldAxisX = new Float32Array(n);
+        this.foldAxisY = new Float32Array(n);
+        this.foldAxisZ = new Float32Array(n);
+        this.foldX = new Float32Array(n);
+        this.foldY = new Float32Array(n);
+        this.foldZ = new Float32Array(n);
         this.lockSet = new Set();
 
         // 形状缩放：cloth.springs 里的 restLength 已经反映了这个倍率，
@@ -971,6 +1024,268 @@ export class ClothSolver {
         }
     }
 
+    // Measure displacement from pickup rather than integrating hand speed.
+    // The ridge belongs to fabric coordinates: stretching a cell cannot sweep
+    // the crease across neighbouring rows or shorten it in material space.
+    updateFoldGrabs(dt) {
+        const {px, py, pz, foldGrabs, foldWeight, foldAxisX, foldAxisY, foldAxisZ} = this;
+        const cell = this.cloth.baseRestLength, stride = this.cloth.resX + 1;
+        foldWeight.fill(0);
+        if (!(cell > 0) || !(stride > 1)) return;
+        const grabs = this.host.getFoldGrabs?.();
+        const groups = grabs?.length ? grabs : [this.lockSet];
+        for (const key of foldGrabs.keys()) if (!groups.includes(key)) foldGrabs.delete(key);
+        const size = cell * Math.max(this.cloth.resX, this.cloth.resY || 0);
+        const follow = 1 - Math.exp(-dt*24);
+        for (const group of groups) {
+            let cx=0, cy=0, cz=0, count=0, col=0, row=0, first=-1;
+            for (const item of group) {
+                const i = item.index ?? item;
+                if (!this.lock[i]) continue;
+                if (first < 0) first = i;
+                cx += px[i]; cy += py[i]; cz += pz[i]; count++;
+                col += i % stride; row += Math.floor(i/stride);
+            }
+            if (!count) continue;
+            cx /= count; cy /= count; cz /= count; col /= count; row /= count;
+            let g = foldGrabs.get(group);
+            if (!g || g.first !== first || g.count !== count) {
+                // Snapshot the local warp and weft before the hand deforms them.
+                let x=0,y=0,z=0, hx=0,hy=0,hz=0, vx=0,vy=0,vz=0;
+                for (const item of group) {
+                    const i = item.index ?? item;
+                    if (!this.lock[i]) continue;
+                    x+=this.lx[i]; y+=this.ly[i]; z+=this.lz[i];
+                    const a=i%stride ? i-1 : i, b=i%stride<stride-1 ? i+1 : i;
+                    const u=i>=stride ? i-stride : i, v=i+stride<this.n ? i+stride : i;
+                    hx+=this.lx[b]-this.lx[a]; hy+=this.ly[b]-this.ly[a]; hz+=this.lz[b]-this.lz[a];
+                    vx+=this.lx[v]-this.lx[u]; vy+=this.ly[v]-this.ly[u]; vz+=this.lz[v]-this.lz[u];
+                }
+                const hlen=Math.hypot(hx,hy,hz), vlen=Math.hypot(vx,vy,vz);
+                if (!(hlen>0 && vlen>0)) continue;
+                g = {first,count,x:x/count,y:y/count,z:z/count,hx:hx/hlen,hy:hy/hlen,hz:hz/hlen,
+                    vx:vx/vlen,vy:vy/vlen,vz:vz/vlen, ax:0,ay:0,az:0,load:0};
+                foldGrabs.set(group,g);
+            }
+            const dx=cx-g.x, dy=cy-g.y, dz=cz-g.z;
+            const pull=Math.max(0,Math.hypot(dx,dy,dz)-cell*0.025);
+            // Fast onset for a light pinch, then progressively less gain as
+            // the corner becomes taut. Returning to the origin unloads it.
+            const load = 1-Math.exp(-Math.sqrt(pull/Math.max(cell*2,size*0.09)));
+            g.load += (load-g.load)*follow;
+            if (pull > 0) {
+                g.ax += (dx-g.ax)*follow; g.ay += (dy-g.ay)*follow; g.az += (dz-g.az)*follow;
+            }
+            const mag = Math.hypot(g.ax,g.ay,g.az);
+            if (mag < cell*0.001 || g.load < 0.001) continue;
+            const ax=g.ax/mag, ay=g.ay/mag, az=g.az/mag;
+            const h=ax*g.hx+ay*g.hy+az*g.hz, v=ax*g.vx+ay*g.vy+az*g.vz;
+            const projected=Math.hypot(h,v);
+            if (projected < 0.01) continue;
+            const dirX=h/projected, dirY=v/projected;
+            const reach = Math.max(6*cell, size*(0.18+0.34*g.load));
+            // Keep the pitch in material space, independent of hand speed and load.
+            // Leave at least three grid samples per crest even on coarse meshes.
+            const pitch = Math.max(3.15*cell, size*0.032);
+            const width = Math.max(1.85*pitch, size*0.105);
+            // Compensate for straightening at long extensions, after the
+            // initial grip response has nearly saturated. Bound the extra lift.
+            const extension=Math.min(1,mag/size);
+            const gain = 1 + g.load*g.load*g.load + 1.4*extension*extension;
+            const nx=g.hy*g.vz-g.hz*g.vy, ny=g.hz*g.vx-g.hx*g.vz, nz=g.hx*g.vy-g.hy*g.vx;
+            const norm=Math.hypot(nx,ny,nz);
+            if (norm<1e-4) continue;
+            for (let i=0; i<this.n; i++) {
+                const x=(col-i%stride)*cell, y=(row-Math.floor(i/stride))*cell;
+                const along=x*dirX+y*dirY;
+                if (along<=0 || along>=reach) continue;
+                const offset=x*dirY-y*dirX;
+                // Fan out from a virtual point behind the grip. Each crest
+                // follows offset = k * spacing, with slope k * flare.
+                const flare=0.24;
+                const spacing=pitch+flare*along;
+                const cross=offset/(width+1.75*flare*along);
+                if (Math.abs(cross)>=1) continue;
+                const end=1-along/reach, side=1-cross*cross;
+                const w=g.load*Math.min(1,along/cell)*end*end*(3-2*end)*side*side;
+                if (w<=foldWeight[i]) continue;
+                foldWeight[i]=w;
+                foldAxisX[i]=nx/norm; foldAxisY[i]=ny/norm; foldAxisZ[i]=nz/norm;
+                this.gripPlane[i]=(cx*nx+cy*ny+cz*nz)/norm;
+                // Gather across each local ray, not across the centre line.
+                const phase=offset/spacing, slope=phase*flare;
+                const acrossX=dirY-slope*dirX;
+                this.foldAcross[i]=acrossX*acrossX/(1+slope*slope);
+                const pleat=Math.cos(2*Math.PI*phase);
+                this.foldProfile[i]=w*gain*(0.42*Math.exp(-10*cross*cross)+0.58*pleat);
+            }
+        }
+    }
+
+    // Distribute excess strain away from the grip. Only stretched links
+    // participate, so this does not straighten the compressed sides of a fold.
+    spreadGripTension(limit) {
+        const {si,sj,sRest,sBroken,sWa,sWb,px,py,pz,ox,oy,oz} = this;
+        for (let pass=0; pass<2; pass++) {
+            for (let q=0; q<this.m; q++) {
+                const k=pass ? this.m-1-q : q;
+                if (sBroken[k]) continue;
+                const a=si[k], b=sj[k], max=sRest[k]*limit;
+                const x=px[b]-px[a], y=py[b]-py[a], z=pz[b]-pz[a];
+                const d2=x*x+y*y+z*z;
+                if (d2<=max*max || !(max>0)) continue;
+                const pull=0.65*(1-max/Math.sqrt(d2));
+                const u=sWa[k]*pull, v=sWb[k]*pull;
+                px[a]+=x*u; py[a]+=y*u; pz[a]+=z*u;
+                px[b]-=x*v; py[b]-=y*v; pz[b]-=z*v;
+                ox[a]+=x*u; oy[a]+=y*u; oz[a]+=z*u;
+                ox[b]-=x*v; oy[b]-=y*v; oz[b]-=z*v;
+            }
+        }
+    }
+
+    // Model the pinch as a local bend constraint, not a rendering offset.
+    // The two shoulders close across the pull while the centre rises. Use
+    // the pickup frame, not a noisy instantaneous normal, for the fold sign.
+    solvePinch(h, pl) {
+        const {px,py,pz,ox,oy,oz,iwEff,foldEdges,si,sj,sBroken,bBroken,
+            foldX,foldY,foldZ,foldWeight,foldProfile} = this;
+        const cell = this.cloth.baseRestLength;
+        if (!(cell > 0) || !this.bm || pl.compression === 0) return;
+        const flex = Math.sqrt(Math.min(1,pl.stiffness*2)) / (1 + 1.6*Math.max(0,pl.bend));
+        const response = 1 - Math.exp(-310*h);
+        foldX.fill(0); foldY.fill(0); foldZ.fill(0);
+        this.foldSupport.fill(0);
+        for (let k=0; k<this.bm; k++) {
+            const j=4*k, e=foldEdges[j], f=foldEdges[j+1];
+            if (bBroken[k] || e<0 || f<0 || sBroken[e] || sBroken[f]) continue;
+            const a=Math.min(si[e],sj[e]), m=Math.max(si[e],sj[e]), b=Math.max(si[f],sj[f]);
+            if (!iwEff[m] || !foldWeight[m]) continue;
+            const transverse = this.sKind[e] === SPRING_H ? this.foldAcross[m] : 1-this.foldAcross[m];
+            if (transverse < 0.001) continue;
+            const nx=this.foldAxisX[m], ny=this.foldAxisY[m], nz=this.foldAxisZ[m];
+            const x=px[b]-px[a], y=py[b]-py[a], z=pz[b]-pz[a];
+            const dot=x*nx+y*ny+z*nz;
+            const tx=x-nx*dot, ty=y-ny*dot, tz=z-nz*dot;
+            const span=Math.sqrt(tx*tx+ty*ty+tz*tz);
+            const rest=(this.sRest[e]+this.sRest[f])*0.5;
+            if (!(span>rest*0.25 && rest>0)) continue;
+            const height=(px[m]-px[a]*0.5-px[b]*0.5)*nx+(py[m]-py[a]*0.5-py[b]*0.5)*ny+(pz[m]-pz[a]*0.5-pz[b]*0.5)*nz;
+            this.foldSupport[m]=1;
+            // As in Cannon's unilateral bend rows, compressed spans respond
+            // more strongly. Keep some relief where the pull has removed slack.
+            const compression=Math.max(0,1-span/(2*rest));
+            const desired=rest*flex*foldProfile[m]*(1+Math.min(0.45,compression*2));
+            const weight=response*transverse;
+            // Both crests and valleys resist flattening under axial tension.
+            const rise=(desired-height)*weight*Math.min(1,Math.abs(foldProfile[m])*5);
+            // Keep the length of each sloping side close to its rest length.
+            const width=2*Math.sqrt(Math.max(0.36*rest*rest,rest*rest-desired*desired));
+            const close=Math.max(0,span-width)*weight*foldWeight[m]*0.45/span;
+            const left=iwEff[a]>0 ? 1 : 0, right=iwEff[b]>0 ? 1 : 0;
+            const lift=rise/(1+0.25*(left+right));
+            foldX[m]+=nx*lift; foldY[m]+=ny*lift; foldZ[m]+=nz*lift;
+            if (left) {
+                foldX[a]+=tx*close-nx*lift*0.5; foldY[a]+=ty*close-ny*lift*0.5; foldZ[a]+=tz*close-nz*lift*0.5;
+            }
+            if (right) {
+                foldX[b]-=tx*close+nx*lift*0.5; foldY[b]-=ty*close+ny*lift*0.5; foldZ[b]-=tz*close+nz*lift*0.5;
+            }
+        }
+        const cap=cell*1.15*response;
+        const normalDamping=1-Math.exp(-220*h);
+        for (let i=0;i<this.n;i++) {
+            if (this.foldSupport[i]) {
+                // Keep a ridge even when axial tension pulls both shoulders
+                // taut. Reference the grip plane rather than last step's bump.
+                const nx=this.foldAxisX[i], ny=this.foldAxisY[i], nz=this.foldAxisZ[i];
+                const h0=px[i]*nx+py[i]*ny+pz[i]*nz-this.gripPlane[i];
+                const lift=(cell*1.65*flex*foldProfile[i]-h0)*response*Math.min(1,5*foldWeight[i]);
+                foldX[i]+=nx*lift; foldY[i]+=ny*lift; foldZ[i]+=nz*lift;
+                // Bleed off spring recoil across the fold, not along the drag.
+                const vn=(px[i]-ox[i])*nx+(py[i]-oy[i])*ny+(pz[i]-oz[i])*nz;
+                const brake=vn*normalDamping*Math.min(1,3*foldWeight[i]);
+                ox[i]+=nx*brake; oy[i]+=ny*brake; oz[i]+=nz*brake;
+            }
+            const x=foldX[i],y=foldY[i],z=foldZ[i],d2=x*x+y*y+z*z;
+            if (!d2 || !iwEff[i]) continue;
+            // Like CannonCloth, bound the combined push, not just each row.
+            const limit=Math.min(0.75*cell,cap*(1+0.45*Math.max(0,Math.abs(foldProfile[i])-1)*foldWeight[i]));
+            const t=limit/Math.sqrt(limit*limit+d2);
+            px[i]+=t*x; py[i]+=t*y; pz[i]+=t*z;
+            ox[i]+=t*x; oy[i]+=t*y; oz[i]+=t*z;
+        }
+    }
+
+    // During a grab, neighbouring free points can oscillate against each
+    // other even while the cloth is moving smoothly as a whole. Diffuse only
+    // their relative velocity, not positions, so loaded folds keep their shape.
+    dampDragRipples(h, fade = 1, dampTaut = false) {
+        const strain = this.gripStrain;
+        if (dampTaut) strain.fill(0);
+        const {px, py, pz, ox, oy, oz, si, sj, sRest, sKind, sBroken, iwEff, lock,
+            foldX: dx, foldY: dy, foldZ: dz} = this;
+        // A grid point has at most four structural neighbours. Keep the
+        // explicit diffusion step bounded even at a large simulation timestep.
+        const mix = 0.24 * fade * (1 - Math.exp(-145 * h));
+        const extra = 0.24 * fade * (1 - Math.exp(-560 * h)) - mix;
+        const recoil = this.releasing.size ? 0.22 * fade * (1 - Math.exp(-180*h)) : 0;
+        dx.fill(0); dy.fill(0); dz.fill(0);
+        for (let k = 0; k < this.m; k++) {
+            if (sBroken[k] || sKind[k] === SPRING_SHEAR) continue;
+            const a = si[k], b = sj[k];
+            const freeA = iwEff[a] > 0, freeB = iwEff[b] > 0;
+            if (!(freeA && freeB) && !(freeA && lock[b]) && !(freeB && lock[a])) continue;
+            const ex = px[b] - px[a], ey = py[b] - py[a], ez = pz[b] - pz[a];
+            const length2 = ex*ex + ey*ey + ez*ez;
+            const rest = sRest[k];
+            // Use squared strain to avoid a square root on every edge.
+            const stress = rest > 0 ? Math.min(1, Math.max(0, (length2 / (rest*rest) - 1.08) / 0.32)) : 0;
+            if (dampTaut && rest > 0) {
+                const tension = Math.min(1, Math.max(0, (length2 / (rest*rest) - 1.025) / 0.24));
+                if (tension > strain[a]) strain[a] = tension;
+                if (tension > strain[b]) strain[b] = tension;
+            }
+            if (freeA && freeB) {
+                const blend = mix + extra*stress;
+                // Dissipate the recoil travelling through overstretched links,
+                // including the next row outside the former grip.
+                if (stress > 0 && recoil) {
+                    const brake = stress * recoil;
+                    dx[a] -= (px[a]-ox[a])*brake; dy[a] -= (py[a]-oy[a])*brake; dz[a] -= (pz[a]-oz[a])*brake;
+                    dx[b] -= (px[b]-ox[b])*brake; dy[b] -= (py[b]-oy[b])*brake; dz[b] -= (pz[b]-oz[b])*brake;
+                }
+                const x = ((px[b] - ox[b]) - (px[a] - ox[a])) * blend;
+                const y = ((py[b] - oy[b]) - (py[a] - oy[a])) * blend;
+                const z = ((pz[b] - oz[b]) - (pz[a] - oz[a])) * blend;
+                dx[a] += x; dy[a] += y; dz[a] += z;
+                dx[b] -= x; dy[b] -= y; dz[b] -= z;
+            } else if (stress > 0 && length2 > 0) {
+                // A taut grab edge can feed ringing back into the cloth each
+                // substep. Brake only axial motion, without copying pointer
+                // velocity into the neighbouring particle or moving the grab.
+                const i = freeA ? a : b;
+                const axial = ((px[i]-ox[i])*ex + (py[i]-oy[i])*ey + (pz[i]-oz[i])*ez) / length2;
+                const brake = axial * (mix + extra) * stress;
+                dx[i] -= ex*brake; dy[i] -= ey*brake; dz[i] -= ez*brake;
+            }
+        }
+        const tautBrake = dampTaut ? 1 - Math.exp(-180*h) : 0;
+        for (let i = 0; i < this.n; i++) {
+            if (!iwEff[i]) continue;
+            ox[i] -= dx[i]; oy[i] -= dy[i]; oz[i] -= dz[i];
+            // XPBD can carry a long travelling wave even when neighbouring
+            // points move together. Drain velocity in stretched cloth only.
+            // Keep positions untouched so gravity and hand movement still work.
+            if (tautBrake && strain[i] > 0) {
+                const brake = tautBrake*strain[i];
+                ox[i] += (px[i]-ox[i])*brake;
+                oy[i] += (py[i]-oy[i])*brake;
+                oz[i] += (pz[i]-oz[i])*brake;
+            }
+        }
+    }
+
     simulate(dt) {
         if (!(dt > 0) || !Number.isFinite(dt)) return;
         const c = this.cloth;
@@ -986,6 +1301,23 @@ export class ClothSolver {
         const xpbd = pl.engine ? pl.engine === 'xpbd' : !!pl.xpbd;
         const timed = cannon || xpbd;
         if (cannon && !this.cannon) this.cannon = new CannonCloth(n);
+
+        // WebAssembly kernels mirror the XPBD / PBD constraint passes. The JS
+        // arrays stay authoritative; if the module is still loading or the
+        // browser blocks it, this frame simply takes the original JS path.
+        if (!cannon && pl.wasm !== false) {
+            const accel = getWasmCloth();
+            if (accel && this._wasm === null) {
+                try {
+                    this._wasm = accel.create(this);
+                } catch (err) {
+                    console.warn('[cloth] WebAssembly solver unavailable, using JS:', err);
+                    // Do not retry until the mesh is rebuilt.
+                    this._wasm = false;
+                }
+            }
+        }
+        const useWasm = !cannon && pl.wasm !== false && !!this._wasm;
 
         // ---------- 休眠判定 ----------
         if (this.asleep) {
@@ -1013,7 +1345,33 @@ export class ClothSolver {
         this.iw.fill(1 / Math.max(0.1, pl.mass));
         this.refreshSpringMeta(pl);
         this.refreshDecorGravity(host.getDecorations ? host.getDecorations() : EMPTY);
-        const lockCount = this.refreshWeights(host.getLocks ? host.getLocks() : EMPTY);
+        const locks = host.getLocks ? host.getLocks() : EMPTY;
+        if (cannon) this.releasing.clear();
+        else if (this.lockSet.size) {
+            for (const i of this.lockSet) {
+                this.releasing.add(i);
+                this.releaseTime[i] = FOLD_RELEASE_SECONDS;
+            }
+            // Include the first ring only when a grab is ending. On an
+            // overextended corner the shear neighbours also carry grip load.
+            if (locks.length < this.lockSet.size) {
+                for (let k = 0; k < this.m; k++) {
+                    if (this.sBroken[k]) continue;
+                    const a = this.si[k], b = this.sj[k];
+                    if (!this.lock[a] && !this.lock[b]) continue;
+                    const i = this.lock[a] ? b : a;
+                    if (this.pin[i]) continue;
+                    this.releasing.add(i);
+                    this.releaseTime[i] = FOLD_RELEASE_SECONDS;
+                }
+            }
+        }
+        // Gradually restore mobility at the grip, not across the entire cloth.
+        for (const i of this.releasing) {
+            const t = 1 - this.releaseTime[i]/FOLD_RELEASE_SECONDS;
+            this.iw[i] *= 0.003 + 0.997*t*t;
+        }
+        const lockCount = this.refreshWeights(locks);
 
         // 塑性闸门：抓着的时候允许累积，松手后再延续十几帧（收势时的褶皱仍会定型），
         // 之后不再累积 —— 否则纯重力悬挂也会被当成"超过屈服点"一路拉长。
@@ -1021,7 +1379,31 @@ export class ClothSolver {
         this._plasticAllow = this._plasticTail > 0;
         // 抓下去的那一刻给每根弹簧拍一张长度快照。屈服要拿"现在的长度"跟"刚抓下去的长度"
         // 比：只点一下（手按住但没动）布料不会有任何真实拉伸，也就不会留下永久形变。
-        if (lockCount > 0 && !this._wasLocked) this.snapshotDragBase();
+        if (lockCount > 0 && !this._wasLocked) {
+            this.snapshotDragBase();
+        }
+        // A held point bypasses integration. Its previous pointer sample is
+        // not a physical substep velocity, especially after a long stationary hold.
+        if (!cannon) {
+            for (const i of this.lockSet) {
+                this.releasing.delete(i);
+                this.grabTargets[3*i] = this.px[i];
+                this.grabTargets[3*i+1] = this.py[i];
+                this.grabTargets[3*i+2] = this.pz[i];
+            }
+            for (const i of this.releasing) {
+                if (this.releaseTime[i] === FOLD_RELEASE_SECONDS) {
+                    this.ox[i] = this.px[i]; this.oy[i] = this.py[i]; this.oz[i] = this.pz[i];
+                }
+            }
+        }
+        if (!cannon && lockCount > 0) {
+            this.updateFoldGrabs(dt);
+            this.foldRelease = FOLD_RELEASE_SECONDS;
+        } else {
+            this.foldGrabs.clear();
+            if (cannon) this.foldRelease = 0;
+        }
         this._wasLocked = lockCount > 0;
 
         // ---------- 参数换算 ----------
@@ -1029,6 +1411,14 @@ export class ClothSolver {
         const simMult = pl.simMult > 0 ? pl.simMult : 1;
         const subDt = (dt * simMult) / SUBSTEPS;
         const dt2 = subDt * subDt;
+        // Precomputed once per frame for the WASM XPBD kernel (same formulas
+        // solveXPBD uses on the JS path).
+        const xpbdCompression = pl.compression === undefined ? 1 : Math.max(0, pl.compression);
+        const xpbdBaseK = xpbd
+            ? Math.min(0.97, pl.stiffness * 1.5 / Math.max(1.2, Math.min(3, pl.stretchLimit)))
+            : 0;
+        const xpbdBaseAlpha = xpbd ? this.xpbdCompliance(xpbdBaseK) / dt2 : 0;
+        const xpbdBendAlpha = xpbd ? this.xpbdCompliance(pl.bend * 0.05) * 8 / dt2 : 0;
         // Verlet stores displacement; preserve velocity when the timestep changes.
         if (timed && this._previousTimed && this._previousSubDt > 0 && subDt !== this._previousSubDt) {
             const ratio = subDt / this._previousSubDt;
@@ -1085,6 +1475,8 @@ export class ClothSolver {
         // 揉一把就永久拉长三成，看起来就是"被揉松了、垂到地上"，不像被揉皱。
         // 这里只允许几个百分点的永久松弛，褶皱感还在，下垂不会失控。
         const plasticCap = 1 + (stretchLimit - 1) * 0.6;
+        const plasticMax = Math.min(pl.plasticityMax, plasticCap);
+        const wasmCapNow = lockCount > 0 ? dragLimit : FREE_STRETCH_CAP;
         const springDampV = pl.springDamp;
         const bendK = pl.bend;
         const bendStiff = bendK * 0.05;
@@ -1153,7 +1545,22 @@ export class ClothSolver {
 
         // ---------- 子步 ----------
         for (let step = 0; step < SUBSTEPS; step++) {
+            // Distribute the pointer displacement over the solver steps rather
+            // than hitting all connected springs with the whole frame at once.
+            if (!cannon && lockCount) {
+                const t = (step+1)/SUBSTEPS, target = this.grabTargets;
+                for (const i of this.lockSet) {
+                    this.px[i] = this.lx[i] + (target[3*i]-this.lx[i])*t;
+                    this.py[i] = this.ly[i] + (target[3*i+1]-this.ly[i])*t;
+                    this.pz[i] = this.lz[i] + (target[3*i+2]-this.lz[i])*t;
+                }
+            }
 
+            for (const i of this.releasing) {
+                this.releaseOrigin[3*i] = this.px[i];
+                this.releaseOrigin[3*i+1] = this.py[i];
+                this.releaseOrigin[3*i+2] = this.pz[i];
+            }
             // ===== 1. 积分（Verlet）=====
             for (let i = 0; i < n; i++) {
                 if (this.iwEff[i] === 0) continue;   // 固定 / 被抓：整段跳过
@@ -1222,6 +1629,7 @@ export class ClothSolver {
             let firstViol = -1;
             let maxViol = 0;
             if (timed) this.updateXPBDPlasticity(pl, plasticCap, subDt);
+            if (useWasm) this._wasm.load(this);
             if (cannon) {
                 maxViol = this.cannon.solve(this, pl, subDt, iters, lockCount ? dragLimit : FREE_STRETCH_CAP, kc);
                 pass = this.cannon.passes;
@@ -1238,10 +1646,20 @@ export class ClothSolver {
                     // while grabbed. Using the raw value (e.g. cotton 1.18) made
                     // XPBD hit a much tighter rigid limit than the legacy solver.
                     const xpbdCap = lockCount > 0 ? dragLimit : FREE_STRETCH_CAP;
-                    maxViol = this.solveXPBD(pl, dt2, reverse, xpbdCap);
+                    maxViol = useWasm
+                        ? this._wasm.solveXPBD(xpbdCompression, xpbdBaseAlpha, xpbdBendAlpha, xpbdCap, reverse, bendOn)
+                        : this.solveXPBD(pl, dt2, reverse, xpbdCap);
                 } else {
-                    if (bendOn) viol = this.solveBend(bendStiff, reverse);
-                    maxViol = this.solveStructural(effStiff, compK, springDampV, plasticOn, pl, stretchCap, reverse, plasticCap, lockCount > 0);
+                    if (bendOn) viol = useWasm
+                        ? this._wasm.solveBend(bendStiff, reverse, MAX_CORRECTION_BEND)
+                        : this.solveBend(bendStiff, reverse);
+                    maxViol = useWasm
+                        ? this._wasm.solveStructural(
+                            effStiff, compK, springDampV, plasticOn, this._plasticAllow,
+                            pl.plasticityRate, pl.plasticityThreshold, pl.plasticityRecovery,
+                            plasticMax, PLASTIC_YIELD, stretchCap, wasmCapNow,
+                            SPRING_DEAD_ZONE, OVERSHOOT_ENERGY_LOSS, reverse, MAX_CORRECTION)
+                        : this.solveStructural(effStiff, compK, springDampV, plasticOn, pl, stretchCap, reverse, plasticCap, lockCount > 0);
                 }
                 if (viol > maxViol) maxViol = viol;
                 pass++;
@@ -1249,7 +1667,48 @@ export class ClothSolver {
                 if (!xpbd && maxViol < convEps) break;                    // 已经解算干净
                 if (!xpbd && maxViol < firstViol * CONVERGE_REL) break;   // 收益递减（Blender 的 1% 相对残差）
             }
-            if (timed) this.dampXPBD(subDt, springDampV);
+            if (timed) {
+                if (useWasm) {
+                    const damping = 1 - Math.pow(1 - Math.min(1, Math.max(0, springDampV)), subDt * 300);
+                    if (damping !== 0) this._wasm.dampXPBD(damping);
+                } else {
+                    this.dampXPBD(subDt, springDampV);
+                }
+            }
+            if (useWasm) {
+                this._wasm.store(this);
+                if (!xpbd && plasticOn) this._restDirty = true;
+            }
+            if (!cannon) {
+                if (lockCount > 0) {
+                    this.spreadGripTension(1 + (dragLimit-1)*0.55);
+                    this.solvePinch(subDt,pl);
+                    this.dampDragRipples(subDt, 1, xpbd);
+                } else if (this.foldRelease > 0) {
+                    // Fade out only the short-wave damping; don't keep
+                    // projecting folds after the hand lets go.
+                    this.dampDragRipples(subDt, this.foldRelease / FOLD_RELEASE_SECONDS);
+                    this.foldRelease = Math.max(0, this.foldRelease - dt / SUBSTEPS);
+                }
+            }
+            // The stretch cap can still make a large positional correction
+            // after an extreme pull. Bound the grip's recovery speed and keep
+            // that correction out of the next Verlet velocity.
+            for (const i of this.releasing) {
+                const j = 3*i, origin = this.releaseOrigin;
+                const x=this.px[i]-origin[j], y=this.py[i]-origin[j+1], z=this.pz[i]-origin[j+2];
+                const dist2=x*x+y*y+z*z;
+                const cap=rest0*subDt*185;
+                if (dist2 > cap*cap && this.iwEff[i]) {
+                    const t=cap/Math.sqrt(dist2);
+                    this.px[i]=origin[j]+x*t; this.py[i]=origin[j+1]+y*t; this.pz[i]=origin[j+2]+z*t;
+                    this.ox[i]=origin[j]; this.oy[i]=origin[j+1]; this.oz[i]=origin[j+2];
+                }
+                this.releaseTime[i]=Math.max(0,this.releaseTime[i]-dt/SUBSTEPS);
+                // Extreme extension can outlast the fade. Never remove the
+                // limiter while it is still taking up excess correction.
+                if (!this.releaseTime[i] && dist2 <= cap*cap) this.releasing.delete(i);
+            }
             this.stats.algorithm = cannon ? "Cannon.js" : xpbd ? "XPBD" : "PBD";
             frameViol = maxViol;
             totalPasses += pass;
@@ -1364,7 +1823,7 @@ export class ClothSolver {
         // 但还带着 19%~46% 的相对应变（正常悬挂只有 2.6%~4.2%），说明它还在"较劲" ——
         // 不许睡，让解算继续尝试把它顶出来。
         // 这一次额外扫描只在"即将休眠"的帧才做，所以动着的布料完全不受影响。
-        const stillBase = pl.wind <= 0.001 && !plasticOn && lockCount === 0 && !collisionOn;
+        const stillBase = pl.wind <= 0.001 && !plasticOn && lockCount === 0 && !collisionOn && !this.releasing.size;
         if (profile.sleepEnabled && stillBase && maxMove2 < LOW_SPEC.SLEEP_EPS2) {
             let strainOk = true;
             if (pl.sleepGuard) {

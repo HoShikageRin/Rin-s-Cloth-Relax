@@ -22,7 +22,8 @@ copies or substantial portions of the Software.
 
 SCOPE AND THIRD-PARTY COMPONENTS
 The terms above apply only to this project's original work, including its
-cloth solver code, Cannon.js adapter, cut-edge triangulation code and documentation. They do not apply
+cloth solver code, WebAssembly constraint kernels, Cannon.js adapter,
+cut-edge triangulation code and documentation. They do not apply
 to third-party libraries, fonts or icons. Each third-party component retains
 its own license. No third-party license grants rights to the project's
 original work.
@@ -31,6 +32,7 @@ See NOTICE.md for attributions and license references, including:
 - Three.js: vendor/three/LICENSE (MIT)
 - Cannon.js 0.6.2: js/vendor/cannon-LICENSE.txt (MIT)
 - Poly2Tri.js 1.5.0: js/vendor/poly2tri-LICENSE.txt (BSD-3-Clause)
+- WebAssembly and AssemblyScript (compiler): see NOTICE.md.
 - Font Awesome Free and the bundled typefaces: see NOTICE.md.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
